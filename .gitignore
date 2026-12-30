@@ -1,0 +1,9 @@
+/lean/.lake/
+/lean/build/
+*.exe
+*.pdb
+*.aux
+*.log
+*.out
+*.toc
+*.pdf

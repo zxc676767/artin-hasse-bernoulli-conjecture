@@ -1,0 +1,1358 @@
+\documentclass[12pt]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{url}
+\usepackage[hypertexnames=false]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+
+\DeclareMathOperator{\AH}{AH}
+\DeclareMathOperator{\E}{E}
+\DeclareMathOperator{\ord}{ord}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Zp}{\mathbb{Z}_{(p)}}
+\newcommand{\explt}{\exp_{<p}}
+\newcommand{\loglt}{\log_{<p}}
+\newcommand{\ub}{\_\allowbreak}
+\providecommand{\MR}[1]{\relax\ifhmode\unskip\space\fi MR~#1}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{cor}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{rem}[theorem]{Remark}
+
+\begin{document}
+
+\title[Truncated Exponential of the Artin--Hasse Subsequence Series]{The Truncated-Exponential Closed Form of the Artin--Hasse Subsequence Series Modulo a Prime and a Proof of a Conjecture of Avitabile and Mattarei}
+
+\author{zxc676767} % Author placeholder; replace with full legal name prior to journal submission.
+
+\subjclass[2020]{Primary 33E50; Secondary 11B68, 11A07, 68V20}
+\keywords{Artin--Hasse exponential series, divided Bernoulli numbers, Wilson quotient, truncated logarithm, finite polylogarithms, Kummer-free congruences, Lean~4 formalization}
+
+\begin{abstract}
+Let $p$ be an odd prime, let $\AH_p(X) = \exp\bigl(\sum_{i=0}^{\infty} X^{p^i}/p^i\bigr) = \sum_{n=0}^{\infty} u_n X^n \in \Zp[[X]]$ be the Artin--Hasse exponential series, and let $\E_p(X) = \sum_{n=0}^{\infty} a_n X^n \in \F_p[[X]]$ denote its coefficientwise reduction modulo $p$.
+Studying the subsequence generating series $G(X) = \sum_{n=0}^{\infty} (-1)^n a_{n p} X^n \in \F_p[[X]]$, Avitabile and Mattarei (\emph{Indag.\ Math.}\ \textbf{35} (2024)) conjectured that for every integer $1 < k < p$,
+\[
+\sum_{r=0}^{k} (-1)^r r\, a_{r p}\, a_{(k - r) p} \;=\; \frac{B_{p - k}}{k}
+\quad \text{in } \F_p,
+\]
+where $B_n$ denotes the $n$-th Bernoulli number with $B_1 = -1/2$, and showed that this recurrence is equivalent to four polynomial congruences modulo $X^p$ involving the Wilson quotient $w_p = ((p-1)! + 1)/p$, the truncated logarithm $\pounds_1(X) = \sum_{k=1}^{p-1} X^k/k$, and the divided-Bernoulli polynomials $\gamma(X) = \sum_{n=1}^{p-2} (B_n/n) X^{p-n}$ and $\rho(X) = \sum_{n=1}^{p-2} (B_n/n^2) X^{p-n}$, remarking that $\rho(X)$ ``remains rather mysterious.''
+
+We resolve Avitabile and Mattarei's conjecture unconditionally for all odd primes $p$, and demystify $\rho(X)$ by proving the closed-form truncated-exponential theorem
+\[
+G(X) \;\equiv\; \explt\!\bigl(w_p X + \rho(X)\bigr) \pmod{X^p},
+\qquad
+\explt(F) \;:=\; \sum_{m=0}^{p-1} \frac{F^m}{m!}.
+\]
+Our proof is completely elementary and Kummer-free: it avoids Kummer's congruences, the Von Staudt--Clausen theorem, Nielsen's congruence, Faulhaber's formula, and $p$-adic integration.
+Instead, it combines a sub-modulo-$p^2$ telescoping identity for the rising-factorial block polynomial $P(T) = \prod_{t=1}^{p-1}(T + t) \in \Z[T]$---which simultaneously yields short new proofs of Emma Lehmer's 1938 congruence $(1 + p B_{p-1})/p \equiv w_p + 1 \pmod{p}$ and Avitabile and Mattarei's functional equation for $\gamma(X)$---with a degree-versus-$p$-adic-weight filtration under the $r$-th forward-difference operator $\Delta^r$.
+As further consequences, we prove the characteristic-$p$ polynomial identity $\pounds_1(1 + Z) = -\sum_{k=1}^{p-1} (-1)^{k-1} Z^k/k$, establish all four equivalent congruences of Avitabile and Mattarei, confirm unconditionally their conditional formula for $a_{7p}$, and derive new closed-form polynomial expressions for $a_{8p}$ and $a_{9p}$.
+Every definition, lemma, proposition, theorem, and corollary in this paper has been formalized from first principles with zero unproved assumptions in Lean~4 (\texttt{v4.37.1} / Mathlib4) and independently verified in exact arbitrary-precision arithmetic for $p \in \{3, 5, 7, 11, 13, 17, 19\}$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+For a prime number $p$, the \emph{Artin--Hasse exponential series} is the formal power series
+\begin{equation}\label{eq:AH_def}
+\AH_p(X)
+\;=\;
+\exp\!\left(\sum_{i=0}^{\infty} \frac{X^{p^i}}{p^i}\right)
+\;=\;
+\sum_{n=0}^{\infty} u_n X^n
+\;\in\; \Q[[X]].
+\end{equation}
+A foundational arithmetic property of $\AH_p(X)$, classically established via the Dieudonn\'e--Dwork criterion, is that every rational coefficient $u_n$ lies in the localization $\Zp = \{a/b \in \Q : p \nmid b\}$ of $\Z$ away from $p$.
+Consequently, reducing each $u_n$ modulo $p$ produces a formal power series over the prime field $\F_p = \Z/p\Z$,
+\[
+\E_p(X)
+\;=\;
+\sum_{n=0}^{\infty} a_n X^n
+\;\in\; \F_p[[X]],
+\qquad
+a_n \;:=\; (u_n \bmod p).
+\]
+As observed by Kanesaka and Sekiguchi~\cite{KS}, differentiating~\eqref{eq:AH_def} yields the rational recurrence
+\begin{equation}\label{eq:KS_rec}
+u_0 \;=\; 1,
+\qquad
+u_n \;=\; \frac{1}{n} \sum_{i \,:\, p^i \le n} u_{n - p^i}
+\quad (n \ge 1),
+\end{equation}
+while expanding the product $\prod_{i=0}^{\infty} \exp(X^{p^i}/p^i)$ yields the multinomial formula
+\begin{equation}\label{eq:comb_u}
+u_n
+\;=\;
+\sum_{k_0 + k_1 p + k_2 p^2 + \cdots = n}
+\;\prod_{i \ge 0} \frac{1}{k_i! \, p^{i k_i}}.
+\end{equation}
+When $p \nmid n$, the recurrence~\eqref{eq:KS_rec} reduces directly modulo $p$ to $a_n = n^{-1} \sum_{p^i \le n} a_{n - p^i}$, determining $a_n$ recursively from earlier modulo-$p$ coefficients.
+By contrast, when $n = r p$ is a multiple of $p$, the prefactor $1/(r p)$ in~\eqref{eq:KS_rec} carries a denominator divisible by $p$; the naive reduction of~\eqref{eq:KS_rec} degenerates into the identity $\sum_{i \ge 0} a_{r p - p^i} = 0$, which expresses $a_{r p - 1}$ in terms of prior coefficients rather than determining $a_{r p}$.
+
+In two recent investigations~\cite{AviMat:G(x),AviMat24}, Avitabile and Mattarei initiated a systematic study of the elusive subsequence $(a_{r p})_{r \ge 0}$ via its alternating generating series
+\[
+G(X)
+\;=\;
+\sum_{n=0}^{\infty} (-1)^n a_{n p} X^n
+\;\in\; \F_p[[X]].
+\]
+Throughout this paper, $p$ denotes an odd prime unless stated otherwise, and we adopt the standard convention $B_1 = -1/2$ for the Bernoulli numbers $(B_n)_{n \ge 0}$, defined recursively by $B_0 = 1$ and $\sum_{n=0}^{m-1} \binom{m}{n} B_n = 0$ for all $m \ge 2$ (matching~\cite[Section~3]{AviMat24}).
+Let
+\[
+w_p \;:=\; \frac{(p - 1)! + 1}{p} \;\in\; \Z
+\]
+be the \emph{Wilson quotient}, which is an integer by Wilson's theorem; direct evaluation of $u_p = 1/p! + 1/p$ gives $a_p = -w_p$ in $\F_p$.
+Using the odd-prime parity identity $\E_p(X)\E_p(-X) = 1$, Avitabile and Mattarei proved~\cite[Proposition~2]{AviMat24} that $G(X)G(-X) \equiv (1 + X^{p-1})^{-1} \pmod{X^{p^2}}$, yielding for all $0 \le k < p^2 - 1$ the quadratic relation
+\begin{equation}\label{eq:prop2_AM}
+\sum_{r=0}^{k} (-1)^r a_{r p}\, a_{(k - r) p}
+\;=\;
+\begin{cases}
+(-1)^j & \text{if } k = j(p - 1),\\
+0 & \text{otherwise.}
+\end{cases}
+\end{equation}
+For \emph{even} indices $k < p - 1$, Equation~\eqref{eq:prop2_AM} determines $a_{k p}$ recursively from $a_p, a_{2p}, \dots, a_{(k-1)p}$, giving in particular $a_{2p} = a_p^2 / 2$ for $p > 3$ (a modulo-$p$ shadow of Wolstenholme's theorem).
+For \emph{odd} indices $k$, however, the terms $r$ and $k - r$ in~\eqref{eq:prop2_AM} cancel in pairs, yielding no information on $a_{k p}$.
+By invoking progressively deeper binomial supercongruences modulo $p^{k+1}$ for $k = 3$ and $k = 5$, Avitabile and Mattarei computed
+\[
+a_{3p} \;=\; \frac{a_p^3}{3!} - \frac{B_{p-3}}{9}
+\quad (p > 3),
+\qquad
+a_{5p} \;=\; \frac{a_p^5}{5!} - \frac{B_{p-3}}{9} a_{2p} - \frac{B_{p-5}}{25}
+\quad (p > 5),
+\]
+and noted that extending direct binomial calculations to general odd $k$ would require currently unavailable supercongruences modulo $p^{k+1}$~\cite[Section~3]{AviMat24}.
+To overcome this barrier, they formulated~\cite[Conjecture~3]{AviMat24}: for every odd prime $p$ and every integer $1 < k < p$,
+\begin{equation}\label{eq:conj3}
+\sum_{r=0}^{k} (-1)^r r\, a_{r p}\, a_{(k - r) p}
+\;=\;
+\frac{B_{p - k}}{k}
+\quad \text{in } \F_p.
+\end{equation}
+
+Defining the divided-Bernoulli polynomials and the truncated logarithm in $\F_p[X]$ by
+\begin{equation}\label{eq:gamma_rho_def}
+\gamma(X) \;:=\; \sum_{n=1}^{p-2} \frac{B_n}{n} X^{p - n},
+\qquad
+\rho(X) \;:=\; \sum_{n=1}^{p-2} \frac{B_n}{n^2} X^{p - n},
+\qquad
+\pounds_1(X) \;:=\; \sum_{k=1}^{p-1} \frac{X^k}{k},
+\end{equation}
+Avitabile and Mattarei showed in~\cite[Equations~(8), (9), (10), (12)]{AviMat24} that~\eqref{eq:conj3} is equivalent to each of the four congruences modulo $X^p$ in $\F_p[[X]]$:
+\begin{align}
+X G'(X) G(-X) &\;\equiv\; w_p X - \gamma(X) \pmod{X^p}, \label{eq:AM8}\\
+X G'(X) &\;\equiv\; \bigl(w_p X - \gamma(X)\bigr) G(X) \pmod{X^p}, \label{eq:AM9}\\
+X \frac{d}{dX} \pounds_1(G(X)) &\;\equiv\; -w_p X + \gamma(X) \pmod{X^p}, \label{eq:AM10}\\
+\pounds_1(G(X)) &\;\equiv\; -w_p X - \rho(X) \pmod{X^p}, \label{eq:AM12}
+\end{align}
+remarking of~\eqref{eq:AM12} that ``Unfortunately, the polynomial $\rho(X)$ remains rather mysterious''~\cite[Section~3]{AviMat24}.
+
+\subsection{Statement of main results}
+Define the \emph{degree-$p$ truncated exponential operator} on $\F_p[X]$ by
+\[
+\explt(F)
+\;:=\;
+\sum_{m=0}^{p-1} \frac{F^m}{m!}
+\;\in\; \F_p[X].
+\]
+Since $m! \not\equiv 0 \pmod{p}$ for $0 \le m \le p - 1$, $\explt(F)$ is well defined over $\F_p$.
+Our first main theorem gives an explicit closed form for $G(X) \pmod{X^p}$, revealing the conceptual meaning of $\rho(X)$: the polynomial $w_p X + \rho(X)$ is precisely the truncated logarithm of the subsequence series $G(X)$ modulo $X^p$.
+
+\begin{theorem}[Closed-Form Truncated-Exponential Theorem]\label{thm:main1}
+Let $p$ be an odd prime.
+Then in $\F_p[[X]]$,
+\begin{equation}\label{eq:main1}
+G(X)
+\;=\;
+\sum_{n=0}^{\infty} (-1)^n a_{n p} X^n
+\;\equiv\;
+\explt\!\bigl(w_p X + \rho(X)\bigr)
+\pmod{X^p}.
+\end{equation}
+Equivalently, for every integer $0 \le n < p$, the coefficient $(-1)^n a_{n p} \in \F_p$ equals the coefficient of $X^n$ in the polynomial $\explt(w_p X + \rho(X)) \in \F_p[X]$.
+\end{theorem}
+
+Differentiating Theorem~\ref{thm:main1} and analyzing the parity of $w_p X + \rho(X)$ resolves Conjecture~3 of Avitabile and Mattarei unconditionally for all odd primes $p$.
+
+\begin{theorem}[Resolution of Avitabile--Mattarei Conjecture~3]\label{thm:main2}
+Let $p$ be an odd prime, and let $\E_p(X) = \sum_{n=0}^{\infty} a_n X^n \in \F_p[[X]]$ be the modulo-$p$ Artin--Hasse exponential series.
+For every integer $1 < k < p$,
+\[
+\sum_{r=0}^{k} (-1)^r r\, a_{r p}\, a_{(k - r) p}
+\;=\;
+\frac{B_{p - k}}{k}
+\quad \text{in } \F_p,
+\]
+where $B_n$ denotes the $n$-th Bernoulli number under the convention $B_1 = -1/2$.
+\end{theorem}
+
+From Theorem~\ref{thm:main1} we recover the $k < p$ regime of~\eqref{eq:prop2_AM} without appealing to $\E_p(X)\E_p(-X) = 1$, establish an exact characteristic-$p$ polynomial identity identifying $\pounds_1(1 + Z)$ with $-\loglt(1 + Z)$, and prove all four equivalent congruences~\eqref{eq:AM8}--\eqref{eq:AM12}.
+
+\begin{cor}[Equivalent Polynomial Congruences and Truncated-Logarithm Inversion]\label{cor:equiv_congs}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] In $\F_p[[X]]$, one has $G(X) G(-X) \equiv 1 - X^{p-1} \pmod{X^p}$; equivalently, for $0 \le k < p$, the sum $\sum_{r=0}^{k} (-1)^r a_{r p} a_{(k - r) p}$ equals $1$ if $k = 0$, $-1$ if $k = p - 1$, and $0$ if $1 \le k \le p - 2$.
+\item[(b)] Equation~\eqref{eq:AM9} holds: $X G'(X) \equiv (w_p X - \gamma(X)) G(X) \pmod{X^p}$.
+\item[(c)] Equation~\eqref{eq:AM8} holds: $X G'(X) G(-X) \equiv w_p X - \gamma(X) \pmod{X^p}$.
+\item[(d)] Equation~\eqref{eq:AM12} holds: $\pounds_1(G(X)) \equiv -w_p X - \rho(X) \pmod{X^p}$.
+\item[(e)] Equation~\eqref{eq:AM10} holds: $X \frac{d}{dX}\pounds_1(G(X)) \equiv -w_p X + \gamma(X) \pmod{X^p}$.
+\end{enumerate}
+\end{cor}
+
+Iterating the linear coefficient recurrence extracted from~\eqref{eq:AM9} establishes all explicit low-index formulas in~\cite[Section~3]{AviMat24}---including an unconditional proof of Avitabile and Mattarei's conditional formula for $a_{7p}$---and extends the sequence to $a_{8p}$ and $a_{9p}$.
+
+\begin{cor}[Explicit Closed-Form Formulas up to $a_{9p}$]\label{cor:explicit_akp}
+Let $p$ be an odd prime. In $\F_p$:
+\begin{align*}
+a_{2p} &\;=\; \frac{a_p^2}{2} \quad (p > 3), \qquad\qquad
+a_{3p} \;=\; \frac{a_p^3}{6} - \frac{B_{p-3}}{9} \quad (p > 3),\\
+a_{4p} &\;=\; \frac{a_p^4}{24} - \frac{B_{p-3}}{9} a_p \quad (p > 5),\\
+a_{5p} &\;=\; \frac{a_p^5}{120} - \frac{B_{p-3}}{9} a_{2p} - \frac{B_{p-5}}{25} \quad (p > 5),\\
+a_{6p} &\;=\; \frac{a_p^6}{720} - \frac{B_{p-3}}{9} a_{3p} - \frac{B_{p-5}}{25} a_p - \frac{B_{p-3}^2}{162} \quad (p > 7),\\
+a_{7p} &\;=\; \frac{a_p^7}{5040} - \frac{B_{p-3}}{9} a_{4p} - \frac{B_{p-5}}{25} a_{2p}\\
+&\qquad - \frac{B_{p-3}^2}{162} a_p - \frac{B_{p-7}}{49} \quad (p > 7),\\
+a_{8p} &\;=\; \frac{a_p^8}{40320} - \frac{B_{p-3}}{9} a_{5p} - \frac{B_{p-5}}{25} a_{3p} - \frac{B_{p-7}}{49} a_p\\
+&\qquad - \frac{B_{p-3}^2}{162} a_{2p} - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} \quad (p > 9),\\
+a_{9p} &\;=\; \frac{a_p^9}{362880} - \frac{B_{p-3}}{9} a_{6p} - \frac{B_{p-5}}{25} a_{4p} - \frac{B_{p-7}}{49} a_{2p} - \frac{B_{p-3}^2}{162} a_{3p}\\
+&\qquad - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} a_p - \frac{B_{p-3}^3}{4374} - \frac{B_{p-9}}{81} \quad (p > 9).
+\end{align*}
+\end{cor}
+
+\subsection{Architecture of the Kummer-free proof}
+A naive attempt to compute $a_{r p}$ directly from~\eqref{eq:comb_u} encounters two seemingly formidable obstacles:
+\begin{enumerate}
+\item[(i)] Determining the rising-factorial block polynomial $P(T) = \prod_{t=1}^{p-1}(T + t) = \sum_{u=0}^{p-1} A_u T^u \in \Z[T]$ modulo $p^2$ classically invokes Newton's identities for power sums $\sum_{t=1}^{p-1} t^{-k}$, Faulhaber's formula, and Kummer's congruences (or Nielsen's congruence~\cite{Nielsen,Fouche'} and Lehmer's congruence~\cite{lehmer:bernoulli}).
+\item[(ii)] Even after $P(m p)$ is known modulo $p^{r+1}$, the rational sum
+\[
+(-1)^r p^r r!\, u_{r p}
+\;=\;
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} d_j,
+\qquad
+d_j \;:=\; \prod_{m=0}^{j-1} \bigl(-P(m p)\bigr)^{-1},
+\]
+requires extracting the modulo-$p^{r+1}$ residue of an $r$-th forward difference of a product whose factors contain arbitrarily high nonlinear powers of $E_m = 1 + P(m p)$ as well as sub-leading discrete-integration remainders from $\sum_{m=0}^{j-1} m^d$.
+\end{enumerate}
+
+We bypass both obstacles simultaneously by purely algebraic means:
+\begin{itemize}
+\item \emph{Step~1 (Telescoping determination of $P(T) \bmod p^2$ without Kummer's congruence, Section~\ref{sec:block}).}
+In $\Z[T]$, $P(T)$ satisfies the one-line telescoping identity $(T + 1)P(T + 1) - T P(T) = p P(T)$.
+Writing $P(T) = (-1 + p w_p) + \sum_{u=1}^{p-2} p b_u T^u + T^{p-1}$ with $b_u \in \Z$, dividing by $p$, and reducing modulo $p$ yields an exact polynomial identity in $\F_p[T]$ (Proposition~\ref{prop:master_mod}).
+Comparing coefficients of $T^1, \dots, T^{p-2}$ isolates an upper-triangular linear system for $\overline{b}_1, \dots, \overline{b}_{p-2}$ in which $w_p$ does not even appear.
+A three-line factorial reflection congruence $\binom{p-1-n}{k-1} \equiv (-1)^{p-k-n} \binom{p-k}{n} \pmod{p}$ reduces verification of the candidate solution $\overline{b}_u = (-1)^u B_{p-1-u}/(u+1)$ directly to the defining rational identity $\sum_{n=0}^{p-k-1} \binom{p-k}{n} B_n = 0$ for $p - k \ge 2$!
+Then evaluating the master polynomial identity at $T = 0$ yields Emma Lehmer's congruence~\cite[Equation~(24)]{lehmer:bernoulli} as a free bonus corollary (Corollary~\ref{cor:lehmer}), while substituting $T = -X$ yields Avitabile and Mattarei's functional equation~\cite[Proposition~6]{AviMat24} in half a page without Nielsen's congruence or Zagier's generating-function identity~\cite{zagier:bernoulli} (Corollary~\ref{cor:feq_gamma}).
+
+\item \emph{Step~2 (The $p$-excess filtration under $\Delta^r$, Section~\ref{sec:filtration}).}
+On $\Zp[X]$, we say that a polynomial $W(X) = \sum_d c_d X^d$ has \emph{$p$-excess at least $k$} if $p^{d + k} \mid c_d$ in $\Zp$ for every $d \ge 0$.
+Because the $r$-th forward difference at $0$ annihilates $j^d$ for all $d < r$, any polynomial $W \in \Zp[X]$ with $p$-excess at least $1$ satisfies $(\Delta^r W)(0) \equiv 0 \pmod{p^{r+1}}$ (Lemma~\ref{lem:excess_vanish}).
+Crucially, every nonlinear log-power $(E^{(0)}(m))^s / s$ ($s \ge 2$) has $p$-excess at least $s \ge 2$, and discrete summation $\sum_{m=0}^{j-1} m^d = \frac{1}{d+1} j^{d+1} + Q_d(j)$ lowers $p$-excess by at most $1$ while placing all sub-leading terms $Q_d(j)$ into $p$-excess $\ge 1$.
+Hence \emph{all} nonlinear log terms and \emph{all} sub-leading discrete-integration terms fall into $p$-excess $\ge 1$ and vanish identically under $p^{-r}\Delta^r|_{j=0}$ modulo $p$!
+Only the leading discrete integrals $\frac{1}{u+1}(p j)^{u+1}$ survive, assembling into $\explt(w_p X + \rho(X) + X^{p-1})$, while at the top index $r = p - 1$ the Fermat sum $p^{p-1}\sum_{m=0}^{j-1} m^{p-1}$ contributes an exact boundary shift of $-1$ that cancels the $+X^{p-1}$ discrepancy ($+\frac{1}{2} - 1 = -\frac{1}{2} = \frac{B_1}{(p-1)^2}$), establishing Theorem~\ref{thm:main1} across all $0 \le n < p$.
+\end{itemize}
+
+\section{\texorpdfstring{$p$}{p}-Integral Rationals and Unconditional \texorpdfstring{$p$}{p}-Integrality of \texorpdfstring{$\AH_p(X)$}{AH\_p(X)}}\label{sec:ah_foundations}
+
+We begin by recording our Bernoulli convention, the arithmetic of the localization $\Zp \subseteq \Q$, and a self-contained formalization-ready proof of the unconditional $p$-integrality of all Artin--Hasse coefficients $u_n$.
+
+\begin{lemma}[Bernoulli Convention and Localization $\Zp$]\label{lem:zlocal_basic}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] Under the defining recurrence $\sum_{n=0}^{m-1} \binom{m}{n} B_n = 0$ ($m \ge 2$) with $B_0 = 1$, one has $B_1 = -1/2$.
+\item[(b)] For $q \in \Q$ written in lowest terms as $q = \mathrm{num}(q)/\mathrm{den}(q)$ with $\mathrm{den}(q) \in \N_{>0}$ and $\gcd(|\mathrm{num}(q)|, \mathrm{den}(q)) = 1$, one has $p \nmid \mathrm{den}(q)$ if and only if there exist $a, b \in \Z$ with $p \nmid b$ and $q = a/b$.
+The subset $\Zp := \{q \in \Q : p \nmid \mathrm{den}(q)\}$ is a subring of $\Q$.
+\item[(c)] The map $\mathrm{toZMod}_p : \Zp \to \F_p$ sending $a/b$ ($p \nmid b$) to $(a \bmod p)(b \bmod p)^{-1}$ is a well-defined ring homomorphism with kernel $p\Zp = \{x \in \Zp : p \mid x \text{ in } \Zp\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(a) follows from $m = 2$: $\binom{2}{0} B_0 + \binom{2}{1} B_1 = 1 + 2 B_1 = 0$.
+For~(b), if $p \nmid \mathrm{den}(q)$ one takes $a = \mathrm{num}(q)$ and $b = \mathrm{den}(q)$; conversely, if $q = a/b$ with $p \nmid b$, then $\mathrm{num}(q) b = a\,\mathrm{den}(q)$ and $\gcd(|\mathrm{num}(q)|, \mathrm{den}(q)) = 1$ imply $\mathrm{den}(q) \mid |b|$, so $p \nmid \mathrm{den}(q)$.
+Closure under ring operations and the kernel characterization in~(c) follow immediately from unique factorization in $\Z$.
+\end{proof}
+
+Note that one does not need the Von Staudt--Clausen theorem to verify the $p$-integrality of $B_0, B_1, \dots, B_{p-2}$.
+
+\begin{lemma}[Elementary $p$-Integrality of $B_0, \dots, B_{p-2}$]\label{lem:bernoulli_zlocal}
+Let $p$ be a prime. For every integer $0 \le n \le p - 2$, one has $B_n \in \Zp$.
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on $n$.
+For $n = 0$, $B_0 = 1 \in \Zp$.
+For $1 \le n \le p - 2$, setting $m = n + 1$ satisfies $2 \le m \le p - 1$, so $m$ is invertible in $\Zp$ and
+\[
+B_n
+\;=\;
+-\frac{1}{n + 1} \sum_{k=0}^{n-1} \binom{n + 1}{k} B_k
+\;\in\; \Zp
+\]
+by the induction hypothesis.
+\end{proof}
+
+For $0 \le n \le p - 2$, we write $B_n \in \F_p$ (or $\overline{B}_n$) for $\mathrm{toZMod}_p(B_n)$.
+We next record the basic coefficient identities of $\AH_p(X) = \exp(L_p(X))$, where $L_p(X) := \sum_{i=0}^{\infty} X^{p^i}/p^i \in \Q[[X]]$.
+
+\begin{prop}[Kanesaka--Sekiguchi Recursion and Combinatorial Formulas]\label{prop:KS_comb}
+Let $p > 1$ be an integer, and define $\AH_p(X) = \sum_{n=0}^{\infty} u_n X^n := \exp(L_p(X)) \in \Q[[X]]$.
+\begin{enumerate}
+\item[(a)] For every $n \ge 1$, Equation~\eqref{eq:KS_rec} holds:
+$u_n = \frac{1}{n} \sum_{i \,:\, p^i \le n} u_{n - p^i}$.
+\item[(b)] For every $M \ge 0$ and every $0 \le n < p^{M+1}$,
+\[
+u_n
+\;=\;
+\sum_{\substack{(k_0, \dots, k_M) \in \N^{M+1} \\ k_0 + k_1 p + \cdots + k_M p^M = n}}
+\;\prod_{i=0}^{M} \frac{1}{k_i!\, p^{i k_i}}.
+\]
+\item[(c)] For every $0 \le n < p^2$, one has
+$u_n = \sum_{j=0}^{\lfloor n/p \rfloor} \frac{1}{(n - j p)!\, j!\, p^j}$.
+\item[(d)] In particular, for every $0 \le r < p$,
+\begin{equation}\label{eq:u_rp_sum}
+u_{r p}
+\;=\;
+\sum_{j=0}^{r} \frac{1}{(j p)!\, (r - j)!\, p^{r - j}}.
+\end{equation}
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+By the formal chain rule, $\AH_p'(X) = \AH_p(X) L_p'(X)$ where $L_p'(X) = \sum_{i=0}^{\infty} X^{p^i - 1}$; comparing coefficients of $X^{n-1}$ gives $n u_n = \sum_{p^i \le n} u_{n - p^i}$, proving~(a).
+Since first-order linear differential equations $f' = f h'$ in $\Q[[X]]$ have a unique solution with given constant term, $\exp(g_1 + g_2) = \exp(g_1)\exp(g_2)$ holds for all $g_1, g_2 \in X\Q[[X]]$, and truncating $L_p(X)$ to $\sum_{i=0}^{M} X^{p^i}/p^i$ does not alter coefficients of degree $< p^{M+1}$.
+Expanding $\prod_{i=0}^{M} \exp(X^{p^i}/p^i)$ by induction on $M$ proves~(b).
+Specializing~(b) to $M = 1$ gives~(c), and substituting $n = r p$ ($r < p$) and reversing the summation index $j \mapsto r - j$ yields~(d).
+\end{proof}
+
+\begin{theorem}[Dieudonn\'e--Dwork Identity and Unconditional $p$-Integrality]\label{thm:dd_integrality}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] In $\Q[[X]]$, one has the functional identity
+\begin{equation}\label{eq:DD_id}
+\AH_p(X)^p \;=\; \AH_p(X^p)\, \exp(p X).
+\end{equation}
+\item[(b)] For every $n \in \N$, the coefficient $u_n$ belongs to $\Zp$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $p L_p(X) = \sum_{i=0}^{\infty} X^{p^i}/p^{i-1} = p X + \sum_{j=0}^{\infty} (X^p)^{p^j}/p^j = p X + L_p(X^p)$, exponentiating gives~(a).
+For~(b), we use strong induction on $n$, the base case $u_0 = 1 \in \Zp$ being immediate.
+Let $n \ge 1$ and assume $u_k \in \Zp$ for all $k < n$.
+Set $A(X) := \sum_{k=0}^{n-1} u_k X^k \in \Zp[X]$ and $R(X) := \AH_p(X) - A(X) \in X^n \Q[[X]]$.
+Because $R(X)$ vanishes in degrees $< n$ and $A(0) = 1$, expanding $(A(X) + R(X))^p$ gives
+\[
+[X^n]\,\AH_p(X)^p \;=\; [X^n]\,A(X)^p + p u_n.
+\]
+Reducing $A(X) \in \Zp[X]$ via $\mathrm{toZMod}_p$ and applying Frobenius $(f_0 + \cdots + f_{n-1} X^{n-1})^p = \sum_{k=0}^{n-1} f_k X^{k p}$ in $\F_p[X]$ shows that $[X^n]\,A(X)^p \equiv u_{n/p} \pmod{p\Zp}$ if $p \mid n$, and $[X^n]\,A(X)^p \equiv 0 \pmod{p\Zp}$ if $p \nmid n$.
+Meanwhile, on the right-hand side of~\eqref{eq:DD_id},
+\[
+[X^n]\!\left(\AH_p(X^p)\exp(p X)\right)
+\;=\;
+[X^n]\,\AH_p(X^p)
+\;+\;
+\sum_{\substack{q_1 + q_2 = n \\ q_2 \ge 1}}
+\bigl([X^{q_1}]\,\AH_p(X^p)\bigr) \frac{p^{q_2}}{q_2!}.
+\]
+The leading term $[X^n]\,\AH_p(X^p)$ equals $u_{n/p}$ if $p \mid n$ and $0$ otherwise, so $[X^n]\,\AH_p(X^p) - [X^n]\,A(X)^p \in p\Zp$ by Lemma~\ref{lem:zlocal_basic}(c).
+For every $q_2 \ge 1$, Legendre's valuation bound $\ord_p(q_2!) < q_2$ implies $p^{q_2}/q_2! \in p\Zp$, while $[X^{q_1}]\,\AH_p(X^p)$ involves only $u_{q_1/p}$ with $q_1/p < n$ and thus lies in $\Zp$.
+Hence $p u_n \in p\Zp$, and dividing by $p \ne 0$ gives $u_n \in \Zp$.
+\end{proof}
+
+\begin{prop}[Wilson Evaluation of $a_p$ and Parity of $\E_p(X)$]\label{prop:ap_parity}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] One has $u_p = \frac{w_p}{(p - 1)!}$ in $\Q$, and hence $a_p = -w_p$ in $\F_p$.
+\item[(b)] If $p$ is an odd prime, then $\E_p(X) \E_p(-X) = 1$ in $\F_p[[X]]$.
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+By~\eqref{eq:u_rp_sum} at $r = 1$, $u_p = \frac{1}{p!} + \frac{1}{p} = \frac{1 + (p-1)!}{p!} = \frac{p w_p}{p\,(p-1)!} = \frac{w_p}{(p-1)!}$.
+Since $(p-1)! \equiv -1 \pmod{p}$ by Wilson's theorem, applying $\mathrm{toZMod}_p$ gives $a_p = -w_p$.
+When $p$ is odd, every prime power $p^i$ is odd, so $L_p(-X) = -L_p(X)$ in $\Q[[X]]$; thus $\AH_p(X)\AH_p(-X) = \exp(L_p(X) - L_p(X)) = 1$ in $\Zp[[X]]$, and applying $\mathrm{toZMod}_p$ coefficientwise yields $\E_p(X)\E_p(-X) = 1$.
+\end{proof}
+
+\section{Kummer-Free Modulo-\texorpdfstring{$p^2$}{p\^2} Determination of the Rising-Factorial Block Polynomial}\label{sec:block}
+
+For any prime $p$, define the monic \emph{rising-factorial block polynomial} of degree $p - 1$ by
+\begin{equation}\label{eq:blockPoly_def}
+P(T)
+\;:=\;
+\prod_{t=1}^{p-1} (T + t)
+\;=\;
+\sum_{u=0}^{p-1} A_u T^u
+\;\in\; \Z[T].
+\end{equation}
+
+\begin{lemma}[Telescoping Identity and Sub-Modulo-$p^2$ Integer Decomposition]\label{lem:block_decomp}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] In $\Z[T]$, the polynomial $P(T)$ satisfies the exact telescoping identity
+\begin{equation}\label{eq:telescoping}
+(T + 1)\,P(T + 1) - T\,P(T) \;=\; p\,P(T).
+\end{equation}
+\item[(b)] Modulo $p$, one has $P(T) \equiv T^{p-1} - 1 \pmod{p}$ in $\F_p[T]$.
+\item[(c)] Consequently, $A_{p-1} = 1$, $A_0 = (p - 1)! = -1 + p w_p$, and for every $1 \le u \le p - 2$ there exists a unique integer $b_u := A_u / p \in \Z$ such that
+\begin{equation}\label{eq:P_decomp}
+P(T)
+\;=\;
+(-1 + p w_p)
+\;+\;
+\sum_{u=1}^{p-2} p b_u T^u
+\;+\;
+T^{p-1}
+\quad \text{in } \Z[T].
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), observe that
+\[
+(T + 1)\,P(T + 1)
+\;=\;
+(T + 1) \prod_{t=1}^{p-1} (T + 1 + t)
+\;=\;
+\prod_{s=1}^{p} (T + s)
+\;=\;
+(T + p) \prod_{t=1}^{p-1} (T + t)
+\;=\;
+(T + p)\,P(T),
+\]
+and subtracting $T P(T)$ gives~\eqref{eq:telescoping}.
+For~(b), the monic polynomials $P(T) \bmod p$ and $T^{p-1} - 1$ in $\F_p[T]$ both have degree $p - 1$, so their difference $Q(T)$ has degree $< p - 1$; since every $x \in \F_p^{\times}$ satisfies $x^{p-1} - 1 = 0$ and $x + (-x) = 0$ (as $-x \in \{1, \dots, p-1\}$), $Q$ has $p - 1$ distinct roots in $\F_p$ and therefore vanishes identically.
+Part~(c) follows by reading off the coefficients of $T^0, T^1, \dots, T^{p-1}$ from~(b) and $P(0) = (p-1)! = -1 + p w_p$.
+\end{proof}
+
+Substituting~\eqref{eq:P_decomp} into~\eqref{eq:telescoping}, dividing by $p$, and reducing modulo $p$ produces a single master polynomial identity in $\F_p[T]$ that governs both the sub-modulo-$p^2$ coefficients $\overline{b}_u := (b_u \bmod p) \in \F_p$ and the classical congruences of Lehmer and Avitabile--Mattarei.
+
+\begin{prop}[Master Modulo-$p$ Polynomial Identity]\label{prop:master_mod}
+Let $p$ be a prime. In $\F_p[T]$, one has
+\begin{equation}\label{eq:master_mod}
+(w_p + 1)
+\;+\;
+\sum_{k=1}^{p-1} \frac{(-1)^{k-1}}{k} T^k
+\;-\;
+T^{p-1}
+\;+\;
+\sum_{u=1}^{p-2} \overline{b}_u \bigl((T + 1)^{u+1} - T^{u+1}\bigr)
+\;=\; 0.
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Insert~\eqref{eq:P_decomp} into the left-hand side of~\eqref{eq:telescoping}:
+\begin{align*}
+(T + 1) P(T + 1) - T P(T)
+&\;=\;
+(-1 + p w_p)
+\;+\;
+\sum_{u=1}^{p-2} p b_u \bigl((T + 1)^{u+1} - T^{u+1}\bigr)
+\;+\;
+\bigl((T + 1)^p - T^p\bigr)\\
+&\;=\;
+p\!\left(
+w_p
++ \sum_{k=1}^{p-1} \frac{\binom{p}{k}}{p} T^k
++ \sum_{u=1}^{p-2} b_u \bigl((T + 1)^{u+1} - T^{u+1}\bigr)
+\right),
+\end{align*}
+since $-1 + ((T + 1)^p - T^p) = (T + 1)^p - T^p - 1 = \sum_{k=1}^{p-1} \binom{p}{k} T^k$ and $p \mid \binom{p}{k}$ for $1 \le k \le p - 1$.
+Equating with $p P(T)$ from~\eqref{eq:telescoping} and cancelling $p \ne 0$ in $\Z[T]$ gives
+\[
+w_p
+\;+\;
+\sum_{k=1}^{p-1} \frac{\binom{p}{k}}{p} T^k
+\;+\;
+\sum_{u=1}^{p-2} b_u \bigl((T + 1)^{u+1} - T^{u+1}\bigr)
+\;=\;
+P(T).
+\]
+For $1 \le k \le p - 1$, the absorption identity $k \binom{p}{k} = p \binom{p-1}{k-1}$ gives $\frac{1}{p}\binom{p}{k} = \frac{1}{k}\binom{p-1}{k-1} \equiv \frac{(-1)^{k-1}}{k} \pmod{p}$ (since $\binom{p-1}{m} \equiv (-1)^m \pmod{p}$ by Pascal's identity).
+Reducing the polynomial equation modulo $p$ and substituting $P(T) \equiv T^{p-1} - 1 \pmod{p}$ from Lemma~\ref{lem:block_decomp}(b) yields~\eqref{eq:master_mod}.
+\end{proof}
+
+We now determine $\overline{b}_1, \dots, \overline{b}_{p-2} \in \F_p$ directly from~\eqref{eq:master_mod} without Kummer's congruences.
+The key elementary input is the following binomial reflection congruence in $\F_p$.
+
+\begin{lemma}[Kummer-Free Binomial Reflection Congruence]\label{lem:choose_refl}
+Let $p$ be an odd prime, and let $k, n \in \N$ satisfy $1 \le k$ and $k + n \le p - 1$.
+Then in $\F_p$,
+\begin{equation}\label{eq:choose_refl}
+(-1)^{p - 1 - n} \binom{p - 1 - n}{k - 1}
+\;=\;
+(-1)^{k - 1} \binom{p - k}{n}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Because $p$ is odd, $p - 1$ is even, so $(-1)^{p - 1 - n} = (-1)^n$ in $\F_p$.
+For any integer $0 \le m \le p - 1$, inductively peeling factors from $(p - 1)!$ modulo $p$ gives
+\[
+(-1)^m\, m!\, (p - 1 - m)!
+\;\equiv\;
+(p - 1)! \pmod{p}.
+\]
+Applying this identity at $m = n$ and at $m = k - 1$ (where $p - 1 - (k - 1) = p - k$) yields in $\F_p$:
+\begin{align*}
+(-1)^n \binom{p - 1 - n}{k - 1}\, n!\, (k - 1)!\, (p - k - n)!
+&\;=\;
+(-1)^n\, n!\, (p - 1 - n)!
+\;=\;
+(p - 1)!\\
+&\;=\;
+(-1)^{k - 1}\, (k - 1)!\, (p - k)!\\
+&\;=\;
+(-1)^{k - 1} \binom{p - k}{n}\, n!\, (k - 1)!\, (p - k - n)!.
+\end{align*}
+Since $n,\, k - 1,\, p - k - n < p$, the three factorials $n!,\, (k - 1)!,\, (p - k - n)!$ are nonzero in $\F_p$; cancelling them proves~\eqref{eq:choose_refl}.
+\end{proof}
+
+\begin{theorem}[Kummer-Free Bernoulli Formula for $\overline{b}_u$]\label{thm:b_bernoulli}
+Let $p$ be an odd prime. For every integer $1 \le u \le p - 2$, one has
+\begin{equation}\label{eq:b_bernoulli}
+\overline{b}_u
+\;=\;
+\frac{(-1)^u B_{p - 1 - u}}{u + 1}
+\quad \text{in } \F_p.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $(T + 1)^{u+1} - T^{u+1} = \sum_{k=0}^{u} \binom{u+1}{k} T^k$, extracting the coefficient of $T^k$ in~\eqref{eq:master_mod} for each $1 \le k \le p - 2$ (noting that neither the constant term $w_p + 1$ nor $-T^{p-1}$ contributes in this range!) gives the upper-triangular linear system
+\begin{equation}\label{eq:tri_sys}
+\frac{(-1)^{k-1}}{k}
+\;+\;
+\sum_{u=k}^{p-2} \overline{b}_u \binom{u + 1}{k}
+\;=\; 0
+\quad \text{in } \F_p
+\qquad (1 \le k \le p - 2).
+\end{equation}
+The diagonal coefficient at $u = k$ is $\binom{k+1}{k} = k + 1 \not\equiv 0 \pmod{p}$ since $2 \le k + 1 \le p - 1$; hence~\eqref{eq:tri_sys} has a unique solution $(\overline{b}_1, \dots, \overline{b}_{p-2}) \in \F_p^{p-2}$ by backward substitution from $k = p - 2$ down to $k = 1$.
+
+It therefore suffices to verify that $\widetilde{b}_u := \frac{(-1)^u B_{p - 1 - u}}{u + 1} \in \F_p$ satisfies~\eqref{eq:tri_sys}.
+Using $\frac{1}{u+1}\binom{u+1}{k} = \frac{1}{k}\binom{u}{k-1}$ in $\F_p$, substituting $n = p - 1 - u$ ($1 \le n \le p - 1 - k$), and applying Lemma~\ref{lem:choose_refl}, we compute for $1 \le k \le p - 2$:
+\begin{align*}
+\sum_{u=k}^{p-2} \widetilde{b}_u \binom{u + 1}{k}
+&\;=\;
+\frac{1}{k} \sum_{u=k}^{p-2} (-1)^u \binom{u}{k - 1} B_{p - 1 - u}\\
+&\;=\;
+\frac{1}{k} \sum_{n=1}^{p - k - 1} (-1)^{p - 1 - n} \binom{p - 1 - n}{k - 1} B_n\\
+&\;=\;
+\frac{(-1)^{k-1}}{k} \sum_{n=1}^{p - k - 1} \binom{p - k}{n} B_n
+\quad \text{in } \F_p.
+\end{align*}
+Now set $m := p - k$.
+Since $1 \le k \le p - 2$, we have $m \ge 2$, and every term in the defining Bernoulli identity $\sum_{n=0}^{m-1} \binom{m}{n} B_n = 0$ in $\Q$ involves only $B_n$ with $n \le p - k - 1 \le p - 2$, which lie in $\Zp$ by Lemma~\ref{lem:bernoulli_zlocal}!
+Applying $\mathrm{toZMod}_p$ and using $\binom{m}{0} B_0 = 1$ gives $\sum_{n=1}^{p - k - 1} \binom{p - k}{n} B_n = -1$ in $\F_p$.
+Consequently,
+\[
+\frac{(-1)^{k-1}}{k}
+\;+\;
+\sum_{u=k}^{p-2} \widetilde{b}_u \binom{u + 1}{k}
+\;=\;
+\frac{(-1)^{k-1}}{k} (1 - 1)
+\;=\; 0,
+\]
+so $\overline{b}_u = \widetilde{b}_u$ for all $1 \le u \le p - 2$ by uniqueness.
+\end{proof}
+
+Because the constant term $T^0$ of~\eqref{eq:master_mod} was never used in solving the triangular system~\eqref{eq:tri_sys}, specializing~\eqref{eq:master_mod} at $T = 0$ and substituting $T = -X$ now deliver two classical theorems of Lehmer and Avitabile--Mattarei for free.
+
+\begin{cor}[Emma Lehmer's Congruence~\cite{lehmer:bernoulli}]\label{cor:lehmer}
+Let $p$ be an odd prime.
+Then $\frac{1 + p B_{p - 1}}{p} \in \Zp$, and
+\begin{equation}\label{eq:lehmer_cor}
+\frac{1 + p B_{p - 1}}{p}
+\;\equiv\;
+w_p + 1 \pmod{p}.
+\end{equation}
+\end{cor}
+
+\begin{proof}
+Evaluating~\eqref{eq:master_mod} at $T = 0$ gives $(w_p + 1) + \sum_{u=1}^{p-2} \overline{b}_u = 0$ in $\F_p$.
+By Theorem~\ref{thm:b_bernoulli}, setting $n = p - 1 - u$ and using $(-1)^{p-1-n} = (-1)^n$ and $(p - n)^{-1} = -n^{-1}$ in $\F_p$, we have
+\[
+\sum_{u=1}^{p-2} \overline{b}_u
+\;=\;
+\sum_{n=1}^{p-2} \frac{(-1)^{p - 1 - n} B_n}{p - n}
+\;=\;
+\sum_{n=1}^{p-2} \frac{(-1)^{n - 1}}{n} B_n
+\quad \text{in } \F_p.
+\]
+Meanwhile, the defining Bernoulli sum at $m = p \ge 3$ reads $1 + \sum_{n=1}^{p-2} \binom{p}{n} B_n + p B_{p-1} = 0$ in $\Q$, so
+\[
+\frac{1 + p B_{p - 1}}{p}
+\;=\;
+-\sum_{n=1}^{p-2} \frac{\binom{p}{n}}{p} B_n
+\;\in\; \Zp
+\]
+by Lemma~\ref{lem:bernoulli_zlocal}.
+Reducing modulo $p$ via $\frac{1}{p}\binom{p}{n} \equiv \frac{(-1)^{n-1}}{n} \pmod{p}$ gives
+\[
+\mathrm{toZMod}_p\!\left(\frac{1 + p B_{p - 1}}{p}\right)
+\;=\;
+-\sum_{n=1}^{p-2} \frac{(-1)^{n-1}}{n} B_n
+\;=\;
+-\sum_{u=1}^{p-2} \overline{b}_u
+\;=\;
+w_p + 1. \qedhere
+\]
+\end{proof}
+
+\begin{cor}[Avitabile--Mattarei Functional Equation for $\gamma(X)$]\label{cor:feq_gamma}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] In $\F_p[X]$, the polynomial $\gamma(X) = \sum_{n=1}^{p-2} (B_n/n) X^{p - n}$ satisfies~\cite[Proposition~6]{AviMat24}:
+\begin{equation}\label{eq:feq_gamma_cor}
+\gamma(X - 1) - \gamma(X)
+\;=\;
+\pounds_1(X) + X^{p - 1} - w_p - 1.
+\end{equation}
+\item[(b)] One has $\pounds_1(1) = \sum_{k=1}^{p-1} 1/k = 0$ in $\F_p$.
+\item[(c)] Evaluating~\eqref{eq:feq_gamma_cor} at $X = 1$ yields $\gamma(1) = \sum_{n=1}^{p-2} B_n/n = w_p$ in $\F_p$.
+\end{enumerate}
+\end{cor}
+
+\begin{proof}
+Re-indexing $k = p - n$ in $\gamma(X)$ gives $\gamma(X) = -\sum_{k=2}^{p-1} (B_{p-k}/k) X^k$ since $(p - k)^{-1} = -k^{-1}$ in $\F_p$.
+Substitute $T = -X$ into~\eqref{eq:master_mod}: because $p - 1$ is even, $(-X)^{p-1} = X^{p-1}$, while
+\[
+\sum_{k=1}^{p-1} \frac{(-1)^{k-1}}{k} (-X)^k
+\;=\;
+-\sum_{k=1}^{p-1} \frac{X^k}{k}
+\;=\;
+-\pounds_1(X),
+\]
+and by Theorem~\ref{thm:b_bernoulli} (with $k = u + 1$, so $2 \le k \le p - 1$ and $(-1)^u (-1)^{u+1} = -1$),
+\begin{align*}
+\sum_{u=1}^{p-2} \overline{b}_u \bigl((-X + 1)^{u+1} - (-X)^{u+1}\bigr)
+&\;=\;
+\sum_{u=1}^{p-2} \frac{(-1)^u B_{p - 1 - u}}{u + 1} (-1)^{u+1} \bigl((X - 1)^{u+1} - X^{u+1}\bigr)\\
+&\;=\;
+-\sum_{k=2}^{p-1} \frac{B_{p - k}}{k} \bigl((X - 1)^k - X^k\bigr)\\
+&\;=\;
+\gamma(X - 1) - \gamma(X).
+\end{align*}
+Thus~\eqref{eq:master_mod} at $T = -X$ reads $(w_p + 1) - \pounds_1(X) - X^{p-1} + \gamma(X - 1) - \gamma(X) = 0$, proving~(a).
+For~(b), pairing $k$ with $p - k$ in $S := \sum_{k=1}^{p-1} k^{-1} \in \F_p$ shows $2 S = 0$, and $2 \ne 0$ in $\F_p$.
+Finally, evaluating~(a) at $X = 1$ using $\gamma(0) = 0$ and $\pounds_1(1) = 0$ gives $-\gamma(1) = 1 - w_p - 1 = -w_p$, proving~(c).
+\end{proof}
+
+\section{Finite-Difference \texorpdfstring{$p$}{p}-Excess Filtration and Proof of Theorem~\ref{thm:main1}}\label{sec:filtration}
+
+We now connect the rising-factorial block polynomial $P(T)$ to $u_{r p}$ ($0 \le r < p$) and execute the $p$-excess filtration argument.
+
+\subsection{Finite-difference factorization of \texorpdfstring{$u_{r p}$}{u\_\{rp\}}}
+For each $m \in \N$, define the integer perturbation
+\begin{equation}\label{eq:Em_def}
+E_m
+\;:=\;
+1 + P(m p)
+\;=\;
+p w_p
+\;+\;
+\sum_{u=1}^{p-2} b_u m^u p^{u + 1}
+\;+\;
+m^{p - 1} p^{p - 1}
+\;\in\; p\Z,
+\end{equation}
+where the second equality follows by evaluating~\eqref{eq:P_decomp} at $T = m p$.
+Because $p \mid E_m$, the integer $1 - E_m = -P(m p)$ is congruent to $1$ modulo $p$ and is therefore invertible in $\Zp$.
+Define the product sequence $(d_j)_{j \ge 0}$ in $\Zp$ by
+\begin{equation}\label{eq:dj_def}
+d_j
+\;:=\;
+\prod_{m=0}^{j-1} (1 - E_m)^{-1}
+\;=\;
+\prod_{m=0}^{j-1} \bigl(-P(m p)\bigr)^{-1}
+\;\in\; \Zp^{\times}.
+\end{equation}
+
+\begin{prop}[Rising-Block and Finite-Difference Factorization of $u_{r p}$]\label{prop:fd_factor}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] For every $j \in \N$, one has $(j p)! = j!\, p^j \prod_{m=0}^{j-1} P(m p)$ in $\Z$.
+\item[(b)] For every integer $0 \le r < p$, one has in $\Zp$:
+\begin{equation}\label{eq:fd_urp}
+(-1)^r p^r r!\, u_{r p}
+\;=\;
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} d_j.
+\end{equation}
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+Part~(a) follows by induction on $j$: for $j = 0$ both sides equal $1$, and for the step $j \to j + 1$, splitting the factors $(j p + 1)(j p + 2)\cdots(j p + p)$ into $\bigl(\prod_{t=1}^{p-1}(j p + t)\bigr) \cdot (j + 1)p = P(j p)\,(j + 1)p$ gives $((j+1)p)! = (j p)!\, P(j p)\,(j + 1)p$.
+For~(b), Part~(a) and $1 - E_m = -P(m p)$ imply $d_j = (-1)^j \frac{j!\, p^j}{(j p)!}$ in $\Q$.
+Multiplying~\eqref{eq:u_rp_sum} by $(-1)^r p^r r!$ gives
+\[
+(-1)^r p^r r!\, u_{r p}
+\;=\;
+\sum_{j=0}^{r} (-1)^r \frac{r!}{j!\, (r - j)!} \cdot \frac{j!\, p^j}{(j p)!}
+\;=\;
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} d_j
+\quad \text{in } \Zp. \qedhere
+\]
+\end{proof}
+
+\subsection{Polynomial forward differences and elementary power sums}
+For any commutative ring $R$, let $(\Delta f)(X) := f(X + 1) - f(X)$ denote the forward-difference operator on $R[X]$.
+
+\begin{lemma}[Master Polynomial Finite-Difference Identity]\label{lem:poly_fd}
+Let $R$ be a commutative ring, let $r \in \N$, and let $f \in R[X]$ satisfy $[X^i] f = 0$ for all $i > r$.
+Then
+\begin{equation}\label{eq:poly_fd}
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} f(j)
+\;=\;
+r!\, [X^r]\, f.
+\end{equation}
+In particular, $\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} j^d$ equals $0$ for $0 \le d < r$ and equals $r!$ for $d = r$.
+\end{lemma}
+
+\begin{proof}
+By induction on $r$ using Pascal's identity, $(\Delta^r f)(x) = \sum_{j=0}^{r} (-1)^{r - j}\binom{r}{j} f(x + j)$ for all $x \in R$.
+On the other hand, if $f$ vanishes in degrees $> d$ ($d \ge 1$), expanding $(X + 1)^m - X^m = \sum_{i=0}^{m-1} \binom{m}{i} X^i$ shows that $\Delta f$ vanishes in degrees $> d - 1$ and satisfies $[X^{d-1}](\Delta f) = d \cdot [X^d] f$.
+Iterating $r$ times gives $\Delta^r f = r!\,[X^r]f$ as a constant polynomial; evaluating at $x = 0$ yields~\eqref{eq:poly_fd}.
+\end{proof}
+
+We also record the leading-term structure of discrete power sums in $\Zp[X]$ without invoking Faulhaber's Bernoulli formula.
+
+\begin{lemma}[Elementary Power-Sum Polynomials in $\Zp{[X]}$]\label{lem:power_sum}
+Let $p$ be a prime and let $d \in \N$ satisfy $d + 1 < p$.
+There exists a polynomial $Q_d \in \Zp[X]$ with $[X^i] Q_d = 0$ for all $i > d$ such that for every $j \in \N$,
+\[
+\sum_{m=0}^{j-1} m^d
+\;=\;
+\frac{1}{d + 1} j^{d + 1} + Q_d(j)
+\quad \text{in } \Zp.
+\]
+\end{lemma}
+
+\begin{proof}
+By strong induction on $d$.
+Telescoping $(m + 1)^{d+1} - m^{d+1} = (d + 1) m^d + \sum_{k=0}^{d-1} \binom{d+1}{k} m^k$ over $0 \le m < j$ gives
+\[
+j^{d + 1}
+\;=\;
+(d + 1) \sum_{m=0}^{j-1} m^d
+\;+\;
+\sum_{k=0}^{d-1} \binom{d + 1}{k} \sum_{m=0}^{j-1} m^k.
+\]
+Since $1 \le d + 1 < p$, $(d + 1)^{-1} \in \Zp$; applying the induction hypothesis to each $k < d$ expresses $\sum_{m=0}^{j-1} m^k$ as a polynomial in $j$ over $\Zp$ of degree $k + 1 \le d$, and dividing by $d + 1$ yields $Q_d \in \Zp[X]$ of degree $\le d$.
+\end{proof}
+
+\subsection{The \texorpdfstring{$p$}{p}-excess filtration on \texorpdfstring{$\Zp[X]$}{Z\_\{(p)\}[X]}}
+To control all nonlinear logarithmic terms and sub-leading power-sum remainders modulo $p^{r+1}$ simultaneously, we introduce a filtered family of $\Zp$-submodules of $\Zp[X]$.
+
+\begin{definition}[$p$-Excess Filtration]\label{def:excess}
+For a prime $p$ and $k \in \N$, a polynomial $W \in \Zp[X]$ has \emph{$p$-excess at least $k$} (written $\mathrm{HasExcess}(p, k, W)$) if
+\[
+p^{d + k} \,\big|\, [X^d]\, W
+\quad \text{in } \Zp
+\qquad \text{for every } d \in \N.
+\]
+\end{definition}
+
+It follows immediately from Definition~\ref{def:excess} and Cauchy convolution that:
+\begin{enumerate}
+\item[(E1)] For each $k \in \N$, $\{W \in \Zp[X] : \mathrm{HasExcess}(p, k, W)\}$ is a $\Zp$-submodule of $\Zp[X]$, and $\mathrm{HasExcess}(p, k_2, W) \implies \mathrm{HasExcess}(p, k_1, W)$ whenever $k_1 \le k_2$.
+\item[(E2)] The filtration is graded under multiplication: if $\mathrm{HasExcess}(p, k_1, W_1)$ and $\mathrm{HasExcess}(p, k_2, W_2)$, then $\mathrm{HasExcess}(p, k_1 + k_2, W_1 W_2)$.
+In particular, $\mathrm{HasExcess}(p, 1, B) \implies \mathrm{HasExcess}(p, s, B^s)$ for every $s \ge 1$.
+\item[(E3)] For any polynomial $F \in \Zp[T]$, the scaled composition $A(X) := F(p X)$ satisfies $\mathrm{HasExcess}(p, 0, A)$.
+Consequently, for any $r < p$, defining the truncated logarithm and exponential over $\Zp$ by
+\[
+L_r(X) \;:=\; \sum_{s=1}^{r} \frac{X^s}{s} \;\in\; \Zp[X],
+\qquad
+E_r(Y) \;:=\; \sum_{m=0}^{r} \frac{Y^m}{m!} \;\in\; \Zp[Y],
+\]
+if $\mathrm{HasExcess}(p, 0, A)$ and $\mathrm{HasExcess}(p, 1, B)$, then expanding $(A + B)^m - A^m = \sum_{k=0}^{m-1} \binom{m}{k} A^k B^{m-k}$ shows that $E_r(A + B) - E_r(A)$ satisfies $\mathrm{HasExcess}(p, 1, E_r(A + B) - E_r(A))$.
+\end{enumerate}
+
+The decisive property of $\mathrm{HasExcess}(p, 1, W)$ is that its $r$-th forward difference at $0$ is automatically divisible by $p^{r+1}$.
+
+\begin{lemma}[$p$-Excess Vanishing Lemma]\label{lem:excess_vanish}
+Let $p$ be a prime, let $r \in \N$, and let $W \in \Zp[X]$ satisfy $\mathrm{HasExcess}(p, 1, W)$.
+Then
+\begin{equation}\label{eq:excess_vanish}
+p^{r + 1} \,\Bigg|\,
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} W(j)
+\quad \text{in } \Zp.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $W(X) = \sum_{d=0}^{D} c_d X^d$ with $p^{d + 1} \mid c_d$ in $\Zp$.
+Swapping sums gives
+\[
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} W(j)
+\;=\;
+\sum_{d=0}^{D} c_d \sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} j^d.
+\]
+For every $d < r$, the inner alternating sum vanishes identically by Lemma~\ref{lem:poly_fd}.
+For every $d \ge r$, we have $d + 1 \ge r + 1$, so $p^{r + 1} \mid p^{d + 1} \mid c_d$ in $\Zp$.
+Thus $p^{r+1}$ divides every term.
+\end{proof}
+
+By contrast, for a polynomial of the form $H(p X)$ ($\mathrm{HasExcess}(p, 0)$), Lemma~\ref{lem:poly_fd} annihilates degrees $d < r$, powers $p^d$ kill degrees $d \ge r + 1$ modulo $p^{r+1}$, and the single degree $d = r$ contributes $r!\, p^r [X^r] H$: for every $H \in \Zp[T]$,
+\begin{equation}\label{eq:H_pj_diff}
+\sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} H(p j)
+\;\equiv\;
+\bigl([T^r]\, H\bigr)\, p^r r!
+\pmod{p^{r + 1}}.
+\end{equation}
+
+\subsection{Modulo-\texorpdfstring{$p^{r+1}$}{p\^\{r+1\}} decomposition of \texorpdfstring{$d_j$}{d\_j} and proof of Theorem~\ref{thm:main1}}
+Define the \emph{principal polynomial} $F_{\mathrm{prin}} \in \Zp[T]$ and the \emph{base perturbation polynomial} $E^{(0)} \in \Zp[Y]$ by
+\[
+F_{\mathrm{prin}}(T)
+\;:=\;
+w_p T + \sum_{u=1}^{p-2} \frac{b_u}{u + 1} T^{u + 1},
+\qquad
+E^{(0)}(Y)
+\;:=\;
+p w_p + \sum_{u=1}^{p-2} b_u p^{u + 1} Y^u.
+\]
+Observe from~\eqref{eq:Em_def} that $E_m = E^{(0)}(m) + m^{p-1} p^{p-1}$ for every $m \in \N$, and that $[Y^u] E^{(0)}$ is divisible by $p^{u+1}$ for all $u \ge 0$, i.e., $\mathrm{HasExcess}(p, 1, E^{(0)})$.
+
+\begin{prop}[Modulo-$p^{r+1}$ $p$-Excess Decomposition of $d_j$]\label{prop:dj_decomp}
+Let $p$ be an odd prime and let $1 \le r \le p - 1$.
+There exists a polynomial $W \in \Zp[X]$ satisfying $\mathrm{HasExcess}(p, 1, W)$ such that for every $j \in \N$,
+\begin{equation}\label{eq:dj_decomp}
+d_j
+\;\equiv\;
+\bigl(E_r \circ F_{\mathrm{prin}}\bigr)(p j)
+\;+\;
+W(j)
+\;+\;
+p^{p - 1} \sum_{m=0}^{j-1} m^{p - 1}
+\pmod{p^{r + 1}}
+\quad \text{in } \Zp.
+\end{equation}
+\end{prop}
+
+\begin{proof}
+First, in $\Q[X]$, differentiating $P_Q(X) := E_r(L_r(X))(1 - X) - 1$ using $(1 - X) L_r'(X) = 1 - X^r$ and $E_r'(Y) = E_r(Y) - Y^r/r!$ yields
+\[
+P_Q'(X)
+\;=\;
+-\Bigl(X^r E_r(L_r(X)) + \frac{1 - X^r}{r!} L_r(X)^r\Bigr),
+\]
+which is divisible by $X^r$ because $X \mid L_r(X)$.
+Since $P_Q(0) = 0$, $P_Q(X)$ vanishes in degrees $0, 1, \dots, r$; as $P_Q$ has coefficients in $\Zp$ (because $r < p$), evaluating at any $x \in p\Zp$ gives $E_r(L_r(x))(1 - x) \equiv 1 \pmod{p^{r+1}}$, whence $(1 - x)^{-1} \equiv E_r(L_r(x)) \pmod{p^{r+1}}$.
+Moreover, for any $u, v \in p\Zp$, expanding $E_r(u + v) - E_r(u)E_r(v)$ shows that all non-cancelling cross-terms have total degree $a + b \ge r + 1$, so $E_r(u + v) \equiv E_r(u)E_r(v) \pmod{p^{r+1}}$.
+Iterating over $0 \le m < j$ with $x = E_m \in p\Z$ gives
+\begin{equation}\label{eq:dj_exp_log}
+d_j
+\;=\;
+\prod_{m=0}^{j-1} (1 - E_m)^{-1}
+\;\equiv\;
+E_r\!\left(\sum_{m=0}^{j-1} L_r(E_m)\right)
+\pmod{p^{r + 1}}.
+\end{equation}
+
+Next, write $E_m = E^{(0)}(m) + m^{p-1} p^{p-1}$.
+Since $p \ge 3$, for every $s \ge 2$ we have $(p - 1)s \ge 2(p - 1) \ge p + 1 > r + 1$ and $1 + (p - 1) = p \ge r + 1$; hence in $E_m^s = (E^{(0)}(m) + m^{p-1}p^{p-1})^s$, every binomial term involving $m^{p-1}p^{p-1}$ is divisible by $p^p$ (thus by $p^{r+1}$).
+Consequently,
+\[
+\sum_{m=0}^{j-1} L_r(E_m)
+\;\equiv\;
+\sum_{m=0}^{j-1} E^{(0)}(m)
+\;+\;
+p^{p - 1} \sum_{m=0}^{j-1} m^{p - 1}
+\;+\;
+\sum_{s=2}^{r} \frac{1}{s} \sum_{m=0}^{j-1} \bigl(E^{(0)}(m)\bigr)^s
+\pmod{p^{r + 1}}.
+\]
+Now integrate each polynomial sum over $0 \le m < j$ using Lemma~\ref{lem:power_sum}:
+\begin{itemize}
+\item For $s = 1$, applying Lemma~\ref{lem:power_sum} to each $u \in \{1, \dots, p-2\}$ (where $u + 1 < p$) gives
+\[
+\sum_{m=0}^{j-1} E^{(0)}(m)
+\;=\;
+p w_p j
++ \sum_{u=1}^{p-2} b_u p^{u+1} \!\left(\frac{j^{u+1}}{u + 1} + Q_u(j)\right)
+\;=\;
+F_{\mathrm{prin}}(p j) + R_1(j),
+\]
+where $R_1(X) := \sum_{u=1}^{p-2} b_u p^{u+1} Q_u(X)$.
+Since $\deg Q_u \le u$, every $i \le u$ satisfies $u + 1 \ge i + 1$, so $p^{i+1} \mid [X^i](b_u p^{u+1} Q_u)$, i.e., $\mathrm{HasExcess}(p, 1, R_1)$.
+\item For each $2 \le s \le r$, Property~(E2) gives $\mathrm{HasExcess}(p, s, (E^{(0)})^s)$, so $[Y^d]((E^{(0)})^s)$ is divisible by $p^{d+s}$.
+Terms with $d + s \ge r + 1$ vanish modulo $p^{r+1}$; for $d + s \le r$, we have $d + 1 \le r - s + 1 < p$, so Lemma~\ref{lem:power_sum} expresses $\sum_{m=0}^{j-1} m^d$ as a polynomial $S_d(j)$ of degree $d + 1$.
+For every $i \le d + 1$, $i + 1 \le d + 2 \le d + s$, so $p^{i+1} \mid p^{d+s} \mid [Y^d]((E^{(0)})^s)$.
+Thus $\sum_{m=0}^{j-1} (E^{(0)}(m))^s \equiv R_s(j) \pmod{p^{r+1}}$ for a polynomial $R_s \in \Zp[X]$ with $\mathrm{HasExcess}(p, 1, R_s)$.
+\end{itemize}
+Setting $R_{\mathrm{tot}} := R_1 + \sum_{s=2}^{r} s^{-1} R_s$ (which satisfies $\mathrm{HasExcess}(p, 1, R_{\mathrm{tot}})$), $A(X) := F_{\mathrm{prin}}(p X)$, $U_j := A(j) + R_{\mathrm{tot}}(j) \in p\Zp$, and $T_j := p^{p-1} \sum_{m=0}^{j-1} m^{p-1} \in p^{p-1}\Zp$, we have $\sum_{m=0}^{j-1} L_r(E_m) \equiv U_j + T_j \pmod{p^{r+1}}$.
+Because $p \mid U_j$, $p^{p-1} \mid T_j$, and $2(p - 1) \ge p + 1 \ge r + 1$, we have $E_r(U_j) \equiv 1 \pmod{p}$ and $E_r(T_j) \equiv 1 + T_j \pmod{p^{r+1}}$, whence
+\[
+E_r(U_j + T_j)
+\;\equiv\;
+E_r(U_j) E_r(T_j)
+\;\equiv\;
+E_r(U_j) (1 + T_j)
+\;\equiv\;
+E_r(U_j) + T_j
+\pmod{p^{r + 1}}.
+\]
+Finally, $W(X) := E_r(A(X) + R_{\mathrm{tot}}(X)) - E_r(A(X))$ satisfies $\mathrm{HasExcess}(p, 1, W)$ by Property~(E3), and $E_r(U_j) = (E_r \circ F_{\mathrm{prin}})(p j) + W(j)$, completing~\eqref{eq:dj_decomp}.
+\end{proof}
+
+Applying the $r$-th forward difference at $0$ to Proposition~\ref{prop:dj_decomp} and evaluating the Fermat boundary sum at $r = p - 1$ immediately yields Theorem~\ref{thm:main1}.
+
+\begin{prop}[Master Modulo-$p^{r+1}$ Evaluation and Fermat Boundary Shift]\label{prop:master_urp_eval}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] For every integer $1 \le r \le p - 1$, one has in $\Zp$:
+\begin{equation}\label{eq:master_urp}
+(-1)^r p^r r!\, u_{r p}
+\;\equiv\;
+\bigl([T^r](E_r \circ F_{\mathrm{prin}})\bigr)\, p^r r!
+\;+\;
+p^{p - 1} \sum_{j=0}^{r} (-1)^{r - j} \binom{r}{j} \sum_{m=0}^{j-1} m^{p - 1}
+\pmod{p^{r + 1}}.
+\end{equation}
+\item[(b)] In $\F_p$, the boundary Fermat power-sum difference evaluates to
+\begin{equation}\label{eq:fermat_shift}
+\sum_{j=0}^{p - 1} (-1)^{p - 1 - j} \binom{p - 1}{j} \sum_{m=0}^{j-1} m^{p - 1}
+\;=\; 1.
+\end{equation}
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+Part~(a) follows by substituting~\eqref{eq:dj_decomp} into~\eqref{eq:fd_urp} and applying Lemma~\ref{lem:excess_vanish} to $W(j)$ and~\eqref{eq:H_pj_diff} to $H = E_r \circ F_{\mathrm{prin}}$.
+For~(b), for every $0 \le j \le p - 1$ and $1 \le m \le j - 1$, Fermat's little theorem gives $m^{p-1} = 1$ in $\F_p$, while $0^{p-1} = 0$ since $p - 1 \ge 2$.
+Hence $\sum_{m=0}^{j-1} m^{p-1} = (j - 1) + \delta_{j, 0}$ in $\F_p$ for all $0 \le j \le p - 1$.
+Because $p \ge 3$, we have $p - 1 \ge 2 > 1 = \deg(X - 1)$, so Lemma~\ref{lem:poly_fd} annihilates $j - 1$, leaving only the $j = 0$ Kronecker delta term $(-1)^{p-1} \binom{p-1}{0} \cdot 1 = 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main1}]
+For $n = 0$, both sides of~\eqref{eq:main1} have constant term $1$.
+Let $1 \le r \le p - 1$.
+First compare $\overline{F}_{\mathrm{prin}} := \mathrm{toZMod}_p(F_{\mathrm{prin}}) \in \F_p[X]$ with $w_p X + \rho(X)$: re-indexing $k = u + 1$ ($2 \le k \le p - 1$) and applying Theorem~\ref{thm:b_bernoulli} gives
+\[
+\overline{F}_{\mathrm{prin}}(X)
+\;=\;
+w_p X
+\;+\;
+\sum_{k=2}^{p - 1} \frac{(-1)^{k - 1} B_{p - k}}{k^2} X^k.
+\]
+Meanwhile, re-indexing $k = p - n$ in $\rho(X)$ gives $\rho(X) = \sum_{k=2}^{p-1} (B_{p-k}/k^2) X^k$ since $(p - n)^2 \equiv n^2 \pmod{p}$.
+For $2 \le k \le p - 2$: if $k$ is even, $p - k \ge 3$ is odd so $B_{p-k} = 0$; if $k$ is odd, $(-1)^{k-1} = 1$.
+Thus all terms $2 \le k \le p - 2$ agree!
+At the top index $k = p - 1$ (which is even, so $(-1)^{p-2} = -1$ and $p - k = 1$), using $B_1 = -1/2$ and $(p - 1)^2 \equiv 1 \pmod{p}$ gives
+\[
+\frac{(-1)^{p - 2} B_1}{(p - 1)^2}
+\;=\;
++\frac{1}{2}
+\;=\;
+-\frac{1}{2} + 1
+\;=\;
+\frac{B_1}{(p - 1)^2} + 1
+\quad \text{in } \F_p,
+\]
+so $\overline{F}_{\mathrm{prin}}(X) = \bigl(w_p X + \rho(X)\bigr) + X^{p - 1}$ in $\F_p[X]$.
+Because $X \mid (w_p X + \rho(X))$, adding $X^{p-1}$ inside $\explt$ does not change any coefficient of degree $< p - 1$, and shifts the coefficient of $X^{p-1}$ by exactly $+1$:
+\begin{equation}\label{eq:prin_vs_rho}
+[X^r]\,\mathrm{toZMod}_p(E_r \circ F_{\mathrm{prin}})
+\;=\;
+[X^r]\,\explt\bigl(\overline{F}_{\mathrm{prin}}\bigr)
+\;=\;
+[X^r]\,\explt\bigl(w_p X + \rho(X)\bigr)
+\;+\;
+\delta_{r,\, p - 1}.
+\end{equation}
+
+We now examine the two cases in Proposition~\ref{prop:master_urp_eval}(a):
+\begin{itemize}
+\item \emph{Case $1 \le r \le p - 2$:} Here $p - 1 \ge r + 1$, so the Fermat sum term in~\eqref{eq:master_urp} is divisible by $p^{r+1}$.
+Cancelling $p^r$ in $\Zp$ and applying $\mathrm{toZMod}_p$ (since $r! \not\equiv 0 \pmod{p}$) yields $(-1)^r a_{r p} = [X^r]\,\mathrm{toZMod}_p(E_r \circ F_{\mathrm{prin}}) = [X^r]\,\explt(w_p X + \rho(X))$ by~\eqref{eq:prin_vs_rho}.
+\item \emph{Case $r = p - 1$:} Cancelling $p^{p-1}$ in~\eqref{eq:master_urp}, applying $\mathrm{toZMod}_p$, and invoking Wilson's theorem $(p - 1)! \equiv -1 \pmod{p}$ together with~\eqref{eq:fermat_shift} gives
+\[
+(-1) \Bigl((-1)^{p - 1} a_{(p - 1) p} - [X^{p - 1}]\,\mathrm{toZMod}_p(E_{p - 1} \circ F_{\mathrm{prin}})\Bigr) - 1
+\;=\; 0
+\quad \text{in } \F_p,
+\]
+so $(-1)^{p-1} a_{(p-1)p} = [X^{p-1}]\,\mathrm{toZMod}_p(E_{p-1} \circ F_{\mathrm{prin}}) - 1 = [X^{p-1}]\,\explt(w_p X + \rho(X))$ by~\eqref{eq:prin_vs_rho}!
+\end{itemize}
+Thus $[X^n]\,G(X) = [X^n]\,\explt(w_p X + \rho(X))$ for every $0 \le n < p$, proving Theorem~\ref{thm:main1}.
+\end{proof}
+
+\section{Proof of Conjecture~3, Truncated-Logarithm Inversion, and Explicit Formulas}\label{sec:conjecture3}
+
+Set $F(X) := w_p X + \rho(X) \in \F_p[X]$.
+Notice that $F(0) = 0$, $X F'(X) = w_p X - \gamma(X)$ (since $X \rho'(X) = -\gamma(X)$), and
+\begin{equation}\label{eq:F_parity}
+F(X) + F(-X)
+\;=\;
+\rho(X) + \rho(-X)
+\;=\;
+2 \cdot \frac{B_1}{(p - 1)^2} X^{p - 1}
+\;=\;
+-X^{p - 1}
+\quad \text{in } \F_p[X],
+\end{equation}
+because every odd-degree term $X^k$ ($k$ odd) cancels between $F(X)$ and $F(-X)$, every even-degree term $2 \le k \le p - 3$ vanishes by $B_{p-k} = 0$, and the $k = p - 1$ term has coefficient $2 \cdot (-1/2)/1 = -1$.
+
+Moreover, $\explt$ satisfies two elementary identities on $X\F_p[X]$:
+\begin{enumerate}
+\item[(T1)] \emph{Multiplicativity modulo $X^p$:} For any $U, V \in X\F_p[X]$, expanding $\explt(U + V) - \explt(U)\explt(V)$ shows that every term with total exponent $a + b < p$ cancels via $\binom{a+b}{a}/(a+b)! = 1/(a!\,b!)$, while every remaining term has $a + b \ge p$ and is divisible by $X^{a+b}$ (hence by $X^p$); thus $\explt(U + V) \equiv \explt(U)\explt(V) \pmod{X^p}$.
+\item[(T2)] \emph{Logarithmic derivative modulo $X^p$:} In $\F_p[X]$, differentiating term-by-term gives
+\[
+\frac{d}{dX}\explt(U)
+\;=\;
+\left(\explt(U) - \frac{U^{p - 1}}{(p - 1)!}\right) U'.
+\]
+When $X \mid U$, we have $X^p \mid X U^{p-1}$, so $X \frac{d}{dX}\explt(U) \equiv (X U') \explt(U) \pmod{X^p}$.
+\end{enumerate}
+
+We also establish the truncated-logarithm polynomial identity in characteristic $p$ that explains Equation~\eqref{eq:AM12}.
+
+\begin{prop}[Characteristic-$p$ Truncated-Logarithm Identity and Inversion]\label{prop:trunclog_inv}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] As an exact polynomial identity in $\F_p[Z]$,
+\begin{equation}\label{eq:pound1_shift}
+\pounds_1(1 + Z)
+\;=\;
+-\sum_{k=1}^{p - 1} \frac{(-1)^{k - 1}}{k} Z^k.
+\end{equation}
+\item[(b)] For every polynomial $U \in X\F_p[X]$, one has $\pounds_1(\explt(U)) \equiv -U \pmod{X^p}$ in $\F_p[X]$.
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+For~(a), let $D(Z) := \pounds_1(1 + Z) + \sum_{k=1}^{p-1} (-1)^{k-1} Z^k / k \in \F_p[Z]$.
+Clearly $\deg D \le p - 1$, and $D(0) = \pounds_1(1) = 0$ by Corollary~\ref{cor:feq_gamma}(b).
+Differentiating and summing the two finite geometric series gives
+\begin{align*}
+Z(1 + Z)\,\frac{d}{dZ}\pounds_1(1 + Z)
+&\;=\;
+Z(1 + Z) \sum_{j=0}^{p - 2} (1 + Z)^j
+\;=\;
+(1 + Z)\bigl((1 + Z)^{p - 1} - 1\bigr)\\
+&\;=\;
+(1 + Z)^p - 1 - Z
+\;=\;
+Z^p - Z,
+\end{align*}
+and since $p - 1$ is even,
+\[
+Z(1 + Z)\,\frac{d}{dZ}\!\left(-\sum_{k=1}^{p - 1} \frac{(-1)^{k - 1}}{k} Z^k\right)
+\;=\;
+-Z(1 + Z) \sum_{j=0}^{p - 2} (-Z)^j
+\;=\;
+Z\bigl((-Z)^{p - 1} - 1\bigr)
+\;=\;
+Z^p - Z.
+\]
+Hence $Z(1 + Z) D'(Z) = 0$ in the integral domain $\F_p[Z]$, so $D'(Z) = 0$.
+Because $\deg D < p$ and $D(0) = 0$, every coefficient of $D$ vanishes, proving~\eqref{eq:pound1_shift}.
+
+For~(b), write $E_U := \explt(U) = 1 + Z$ with $Z := E_U - 1 \in X\F_p[X]$, and set $Q := \pounds_1(E_U) + U$.
+Then $Q(0) = \pounds_1(1) + 0 = 0$, and by~(a) and Property~(T2),
+\begin{align*}
+E_U Q'
+&\;=\;
+(1 + Z) \left.\frac{d}{dT}\pounds_1(1 + T)\right|_{T = Z} E_U' + E_U U'
+\;=\;
+\bigl(Z^{p - 1} - 1\bigr)\!\left(E_U - \frac{U^{p - 1}}{(p - 1)!}\right) U' + E_U U'\\
+&\;=\;
+Z^{p - 1} \!\left(E_U - \frac{U^{p - 1}}{(p - 1)!}\right) U'
+\;+\;
+\frac{U^{p - 1}}{(p - 1)!} U',
+\end{align*}
+which is divisible by $X^{p-1}$ since $X \mid Z$ and $X \mid U$.
+Because $E_U(0) = 1$ is invertible in $\F_p$, $X^{p-1} \mid E_U Q'$ implies $[X^j] Q' = 0$ for all $0 \le j < p - 1$ by strong induction on $j$; integrating from $Q(0) = 0$ shows $[X^k] Q = 0$ for all $0 \le k < p$, i.e., $X^p \mid Q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main2} and Corollary~\ref{cor:equiv_congs}]
+By Theorem~\ref{thm:main1}, $G(X) \equiv \explt(F(X)) \pmod{X^p}$ and therefore $G(-X) \equiv \explt(F(-X)) \pmod{X^p}$.
+\begin{itemize}
+\item \emph{Corollary~\ref{cor:equiv_congs}(a):} By Property~(T1) and~\eqref{eq:F_parity},
+\[
+G(X) G(-X)
+\;\equiv\;
+\explt(F(X))\,\explt(F(-X))
+\;\equiv\;
+\explt(-X^{p - 1})
+\;\equiv\;
+1 - X^{p - 1}
+\pmod{X^p},
+\]
+since $(-X^{p-1})^m$ has degree $m(p - 1) \ge 2(p - 1) \ge p$ for all $m \ge 2$.
+Extracting $[X^k]$ for $0 \le k < p$ gives the stated quadratic sum.
+\item \emph{Corollary~\ref{cor:equiv_congs}(b), (c) and Theorem~\ref{thm:main2}:} Applying $X\frac{d}{dX}$ (which preserves congruences modulo $X^p$) to $G(X) \equiv \explt(F(X)) \pmod{X^p}$ and using Property~(T2) together with $X F'(X) = w_p X - \gamma(X)$ gives
+\[
+X G'(X)
+\;\equiv\;
+\bigl(X F'(X)\bigr)\explt(F(X))
+\;\equiv\;
+\bigl(w_p X - \gamma(X)\bigr) G(X)
+\pmod{X^p},
+\]
+proving~\eqref{eq:AM9}.
+Multiplying~\eqref{eq:AM9} by $G(-X)$ and using $G(X)G(-X) \equiv 1 - X^{p-1} \pmod{X^p}$ along with $X \mid (w_p X - \gamma(X))$ (so $(w_p X - \gamma(X)) X^{p-1} \equiv 0 \pmod{X^p}$) yields~\eqref{eq:AM8}:
+\[
+X G'(X) G(-X)
+\;\equiv\;
+w_p X - \gamma(X)
+\pmod{X^p}.
+\]
+Now for any $1 < k < p$, comparing coefficients of $X^k$ on both sides of~\eqref{eq:AM8} gives
+\[
+\sum_{r=0}^{k} \bigl(r (-1)^r a_{r p}\bigr) a_{(k - r) p}
+\;=\;
+-[X^k]\,\gamma(X)
+\;=\;
+\frac{B_{p - k}}{k}
+\quad \text{in } \F_p,
+\]
+since $\gamma(X) = -\sum_{k=2}^{p-1} (B_{p-k}/k) X^k$, establishing Theorem~\ref{thm:main2}.
+\item \emph{Corollary~\ref{cor:equiv_congs}(d), (e):} Substituting $G(X) \equiv \explt(F(X)) \pmod{X^p}$ into $\pounds_1$ and invoking Proposition~\ref{prop:trunclog_inv}(b) yields $\pounds_1(G(X)) \equiv \pounds_1(\explt(F(X))) \equiv -F(X) = -w_p X - \rho(X) \pmod{X^p}$, which is~\eqref{eq:AM12}.
+Applying $X\frac{d}{dX}$ and using $X F'(X) = w_p X - \gamma(X)$ immediately yields~\eqref{eq:AM10}. \qedhere
+\end{itemize}
+\end{proof}
+
+Finally, extracting the coefficient of $X^n$ ($1 \le n < p$) in~\eqref{eq:AM9} and using $w_p = -a_p$ yields an explicit $O(n)$-term linear recurrence for $a_{n p}$.
+
+\begin{prop}[Linear Recurrence for $a_{n p}$]\label{prop:linear_rec}
+Let $p$ be an odd prime. For every integer $1 \le n < p$, one has in $\F_p$:
+\begin{equation}\label{eq:linear_rec}
+n\,(-1)^n a_{n p}
+\;=\;
+-a_p\,(-1)^{n - 1} a_{(n - 1) p}
+\;+\;
+\sum_{k=2}^{n} \frac{B_{p - k}}{k}\, (-1)^{n - k} a_{(n - k) p}.
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Compare coefficients of $X^n$ ($1 \le n < p$) on both sides of Corollary~\ref{cor:equiv_congs}(b), using $[X^0](w_p X - \gamma(X)) = 0$, $[X^1](w_p X - \gamma(X)) = w_p = -a_p$, and $[X^k](w_p X - \gamma(X)) = B_{p-k}/k$ for $2 \le k < p$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:explicit_akp}]
+For any odd prime $p$, $p - k$ is odd whenever $k$ is even; thus for $2 \le k \le n < p - 1$ with $k$ even, $B_{p-k} = 0$ (since $p - k \ge 3$).
+Evaluating Proposition~\ref{prop:linear_rec} successively for $n = 2, 3, 4, 5, 6, 7, 8, 9$ (under $p > n$, with $p > 3$ covering $n = 2, 3$, $p > 5$ covering $n = 4, 5$, $p > 7$ covering $n = 6, 7$, and $p > 9$ covering $n = 8, 9$) and clearing $n (-1)^n \in \F_p^{\times}$ yields each stated formula in Corollary~\ref{cor:explicit_akp}.
+In particular, substituting the earlier expressions into $a_{9p}$ also yields the pure polynomial expansion in $a_p$ and $c_m := B_{p-m}/m^2$ ($m \in \{3, 5, 7, 9\}$):
+\[
+a_{9p}
+\;=\;
+\frac{a_p^9}{9!}
+- c_3 \frac{a_p^6}{6!}
++ \frac{c_3^2}{2}\,\frac{a_p^3}{3!}
+- \frac{c_3^3}{6}
+- c_5 \frac{a_p^4}{4!}
++ c_3 c_5\, a_p
+- c_7 \frac{a_p^2}{2!}
+- c_9
+\quad (p > 9),
+\]
+which matches $[X^9]\,\explt(-a_p X + c_3 X^3 + c_5 X^5 + c_7 X^7 + c_9 X^9)$ with $-1$ signs flipped by $(-1)^9 = -1$, directly illustrating Theorem~\ref{thm:main1}.
+\end{proof}
+
+\section{Exact Arbitrary-Precision Computational Verification}\label{sec:rust}
+
+As an independent computational cross-check of all algebraic identities, we implemented a standalone, dependency-free 937-line Rust verification suite (\texttt{scripts/verify\ub artin\ub hasse.rs}, compiled with \texttt{rustc --edition 2021 -O -D warnings}) built over custom arbitrary-precision types \texttt{BigUint}, \texttt{BigInt}, and reduced-fraction \texttt{BigRat}.
+For every odd prime $p \in \{3, 5, 7, 11, 13, 17, 19\}$ and all degrees up to $n = (p - 1)p$ (reaching $n = 342$ at $p = 19$), the suite verifies in exact rational and modular arithmetic:
+\begin{enumerate}
+\item exact equality of the rational coefficients $u_n$ computed via the Kanesaka--Sekiguchi recursion~\eqref{eq:KS_rec} and the combinatorial sum~\eqref{eq:comb_u}, together with $p \nmid \mathrm{den}(u_n)$;
+\item the exact integer telescoping identity~\eqref{eq:telescoping} for $P(T) = \prod_{t=1}^{p-1}(T + t) \in \Z[T]$ and the sub-modulo-$p^2$ Bernoulli formula~\eqref{eq:b_bernoulli} for $1 \le u \le p - 2$;
+\item Emma Lehmer's congruence~\eqref{eq:lehmer_cor}, Avitabile and Mattarei's functional equation~\eqref{eq:feq_gamma_cor}, and the polynomial identity~\eqref{eq:pound1_shift};
+\item Theorem~\ref{thm:main1}, Theorem~\ref{thm:main2} for all $1 < k < p$, Corollary~\ref{cor:equiv_congs}(a)--(e), and all eight closed-form formulas $a_{2p}, \dots, a_{9p}$ of Corollary~\ref{cor:explicit_akp}.
+\end{enumerate}
+
+Table~\ref{tab:values} records the exact modulo-$p$ Wilson quotients $w_p \bmod p$ and subsequence vectors $(a_0, a_p, a_{2p}, \dots, a_{(p-1)p}) \in \F_p^p$ verified across all seven primes.
+Notice in particular the two Wilson primes $p = 5$ and $p = 13$, where $w_p \equiv 0 \pmod{p}$ implies $a_p = a_{2p} = 0$ (and $a_{4p} = 0$ for $p = 13$), so the first nonvanishing positive subsequence entry is $a_{3p} = -B_{p-3}/9 \bmod p$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact modulo-$p$ Wilson quotients and subsequence coefficients $(a_{r p})_{0 \le r < p}$ in $\F_p$ for $p \in \{3, 5, 7, 11, 13, 17, 19\}$.}\label{tab:values}
+\footnotesize
+\begin{tabular}{@{}rrr>{\raggedright\arraybackslash}p{0.66\textwidth}@{}}
+\toprule
+$p$ & $(p-1)p$ & $w_p \bmod p$ & $(a_0,\, a_p,\, a_{2p},\, \dots,\, a_{(p-1)p}) \in \F_p^p$ \\
+\midrule
+$3$  & $6$   & $1$ & (1, 2, 0) \\
+$5$  & $20$  & $0$ & (1, 0, 0, 1, 2) \\
+$7$  & $42$  & $5$ & (1, 2, 2, 1, 0, 3, 6) \\
+$11$ & $110$ & $1$ & (1, 10, 6, 0, 4, 4, 5, 2, 4, 2, 0) \\
+$13$ & $156$ & $0$ & (1, 0, 0, 11, 0, 3, 2, 3, 7, 2, 5, 0, 9) \\
+$17$ & $272$ & $5$ & (1, 12, 4, 8, 3, 13, 6, 4, 13, 6, 8, 1, 6, 9, 8, 7, 10) \\
+$19$ & $342$ & $2$ & (1, 17, 2, 16, 4, 17, 10, 16, 3, 0, 3, 9, 15, 17, 14, 11, 5, 2, 9) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Unconditional Lean~4 Formalization and Axiom Audit}\label{sec:lean}
+
+Every mathematical result in Sections~\ref{sec:intro}--\ref{sec:conjecture3} has been completely formalized in the Lean~4 theorem prover (toolchain \texttt{leanprover/lean4:v4.37.1}) atop Mathlib4 (\texttt{v4.37.1}), forming the 7-file, 7,245-line library \texttt{ArtinHasseBernoulli} summarized in Table~\ref{tab:lean_files}.
+
+\begin{table}[htbp]
+\centering
+\caption{Module architecture and exact UTF-8 line counts of the Lean~4 library \texttt{ArtinHasseBernoulli} and Rust verification suite.}\label{tab:lean_files}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.50\textwidth}r>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\toprule
+File Path & Lines & Role in Formalization \\
+\midrule
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak ZLocal.lean} & 418 & $B_1 = -1/2$, $\Zp$, $\mathrm{toZMod}_p$, $B_n \in \Zp$ ($n \le p-2$) \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak PowerSeriesAH.lean} & 1151 & Genuine $\AH_p(X)$, Eqs.~\eqref{eq:KS_rec}--\eqref{eq:DD_id}, $\forall n,\, u_n \in \Zp$ \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak RisingBlockPoly.lean} & 1299 & $P(T) \bmod p^2$, Kummer-free $\overline{b}_u$, Lehmer, Eq.~\eqref{eq:feq_gamma_cor} \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak FiniteDiffFiltration.lean} & 2504 & $\Delta^r$, $\mathrm{HasExcess}$, Fermat shift, Theorem~\ref{thm:main1} \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak Conjecture3.lean} & 1641 & Theorem~\ref{thm:main2}, Corollaries~\ref{cor:equiv_congs}--\ref{cor:explicit_akp} ($a_{2p}\dots a_{9p}$) \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak AxiomAudit.lean} & 220 & 50 compile-time \texttt{\#guard\ub msgs in \#print axioms} audits \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli.lean} & 12 & Root umbrella module importing all 6 submodules \\
+\midrule
+\textbf{Lean~4 Library Total (7 files)} & \textbf{7245} & \texttt{lake build}: 0 errors, 0 warnings, 0 unproved assumptions \\
+\midrule
+\texttt{scripts/\allowbreak verify\ub artin\ub hasse.rs} & 937 & Dependency-free exact \texttt{BigRat} suite ($p \in \{3,\dots,19\}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three methodological safeguards guarantee the fidelity of the formalization:
+\begin{enumerate}
+\item \emph{Genuine definitions without shortcuts:} The rational Artin--Hasse series is defined directly via Mathlib's formal power series exponential substitution \texttt{(PowerSeries.exp $\Q$).subst (artinHasseLog p)}, its coefficients \texttt{u p n : $\Q$} are proved unconditionally $p$-integral for \emph{all} $n \in \N$ via the Dieudonn\'e--Dwork identity, \texttt{a p n : ZMod p} is defined as the genuine modulo-$p$ image \texttt{toZMod p $\langle$u p n, u\ub mem\ub zLocal p n$\rangle$}, and all Bernoulli statements use Mathlib's genuine \texttt{bernoulli} satisfying \texttt{bernoulli 1 = -(1 / 2 : $\Q$)}.
+\item \emph{Universally quantified odd primes:} All main theorems are proved universally for every prime \texttt{p : $\N$} carrying \texttt{[Fact p.Prime]} and \texttt{(hp2 : p $\ne$ 2)} (or explicit lower bounds such as \texttt{3 < p}, \texttt{5 < p}, \texttt{7 < p}, \texttt{9 < p} in Corollary~\ref{cor:explicit_akp}).
+\item \emph{Compile-time axiom audit:} The module \texttt{AxiomAudit.lean} executes \texttt{\#guard\ub msgs in \#print axioms} on all 50 theorems, propositions, lemmas, and corollaries listed in Table~\ref{tab:correspondence}, verifying during \texttt{lake build} that every single declaration depends exclusively on Lean~4's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\end{enumerate}
+
+{\footnotesize
+\begin{longtable}{@{}p{0.25\textwidth}p{0.48\textwidth}p{0.21\textwidth}@{}}
+\caption{Complete 1-to-1 correspondence between the mathematical results in this paper and the 50 audited declarations in the Lean~4 library \texttt{ArtinHasseBernoulli}.}\label{tab:correspondence}\\
+\toprule
+Paper Result & Lean~4 Declaration (\texttt{ArtinHasseBernoulli.*}) & Module (\texttt{.lean}) \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\footnotesize\emph{Table~\ref{tab:correspondence} (continued)}}\\
+\toprule
+Paper Result & Lean~4 Declaration (\texttt{ArtinHasseBernoulli.*}) & Module (\texttt{.lean}) \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r@{}}{\footnotesize\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Theorem~\ref{thm:main1} (coeff.\ form) & \texttt{G\ub coeff\ub eq\ub truncExp\ub rho} & \texttt{FiniteDiffFiltration} \\
+Theorem~\ref{thm:main1} (series form) & \texttt{G\ub sub\ub truncExp\ub rho\ub dvd} & \texttt{FiniteDiffFiltration} \\
+Theorem~\ref{thm:main2} (Conjecture~3) & \texttt{avitabile\ub mattarei\ub conjecture\ub 3} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(a) (series) & \texttt{G\ub mul\ub G\ub neg\ub sub\ub dvd} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(a) (coeff.) & \texttt{even\ub subsequence\ub relation\ub lt\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(b) (Eq.~\eqref{eq:AM9}) & \texttt{eq\ub conj\ub gamma\ub B} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(c) (Eq.~\eqref{eq:AM8}) & \texttt{eq\ub conj\ub gamma\ub A} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(d) (Eq.~\eqref{eq:AM12}) & \texttt{eq\ub conj\ub G\ub D} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:equiv_congs}(e) (Eq.~\eqref{eq:AM10}) & \texttt{eq\ub conj\ub G\ub C} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{2p}$) & \texttt{a\ub two\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{3p}$) & \texttt{a\ub three\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{4p}$) & \texttt{a\ub four\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{5p}$) & \texttt{a\ub five\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{6p}$) & \texttt{a\ub six\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{7p}$) & \texttt{a\ub seven\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{8p}$) & \texttt{a\ub eight\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{9p}$) & \texttt{a\ub nine\ub p} & \texttt{Conjecture3} \\
+Lemma~\ref{lem:zlocal_basic}(a) & \texttt{bernoulli\ub one\ub eq\ub neg\ub half} & \texttt{ZLocal} \\
+Lemma~\ref{lem:zlocal_basic}(b) & \texttt{isPIntegral\ub iff\ub exists\ub div} & \texttt{ZLocal} \\
+Lemma~\ref{lem:zlocal_basic}(c) & \texttt{toZMod\ub eq\ub zero\ub iff\ub dvd} & \texttt{ZLocal} \\
+Lemma~\ref{lem:bernoulli_zlocal} & \texttt{bernoulli\ub mem\ub zLocal} & \texttt{ZLocal} \\
+Proposition~\ref{prop:KS_comb}(a) & \texttt{u\ub rec\ub kanesaka\ub sekiguchi} & \texttt{PowerSeriesAH} \\
+Proposition~\ref{prop:KS_comb}(b) & \texttt{u\ub eq\ub combinatorial\ub sum} & \texttt{PowerSeriesAH} \\
+Proposition~\ref{prop:KS_comb}(c) & \texttt{u\ub lt\ub sq\ub eq\ub sum} & \texttt{PowerSeriesAH} \\
+Proposition~\ref{prop:KS_comb}(d) & \texttt{u\ub mul\ub prime\ub eq\ub sum} & \texttt{PowerSeriesAH} \\
+Theorem~\ref{thm:dd_integrality}(a) & \texttt{artinHasseSeries\ub pow\ub prime} & \texttt{PowerSeriesAH} \\
+Theorem~\ref{thm:dd_integrality}(b) & \texttt{u\ub mem\ub zLocal} & \texttt{PowerSeriesAH} \\
+Proposition~\ref{prop:ap_parity}(a) & \texttt{a\ub prime\ub eq\ub neg\ub wilsonQuotient} & \texttt{PowerSeriesAH} \\
+Proposition~\ref{prop:ap_parity}(b) & \texttt{Ep\ub mul\ub Ep\ub neg\ub eq\ub one} & \texttt{PowerSeriesAH} \\
+Lemma~\ref{lem:block_decomp}(a) & \texttt{blockPoly\ub telescoping\ub sub} & \texttt{RisingBlockPoly} \\
+Lemma~\ref{lem:block_decomp}(b) & \texttt{blockPoly\ub mod\ub p} & \texttt{RisingBlockPoly} \\
+Lemma~\ref{lem:block_decomp}(c) & \texttt{blockPoly\ub eq\ub decomp} & \texttt{RisingBlockPoly} \\
+Proposition~\ref{prop:master_mod} & \texttt{blockPoly\ub master\ub mod\ub eq} & \texttt{RisingBlockPoly} \\
+Lemma~\ref{lem:choose_refl} & \texttt{choose\ub reflection\ub zmod} & \texttt{RisingBlockPoly} \\
+Theorem~\ref{thm:b_bernoulli} & \texttt{bInt\ub mod\ub eq\ub bernoulli} & \texttt{RisingBlockPoly} \\
+Corollary~\ref{cor:lehmer} & \texttt{lehmer\ub bernoulli\ub congruence} & \texttt{RisingBlockPoly} \\
+Corollary~\ref{cor:feq_gamma}(a) & \texttt{gammaPoly\ub functional\ub eq} & \texttt{RisingBlockPoly} \\
+Corollary~\ref{cor:feq_gamma}(b) & \texttt{truncLogPoly\ub eval\ub one} & \texttt{RisingBlockPoly} \\
+Corollary~\ref{cor:feq_gamma}(c) & \texttt{gammaPoly\ub eval\ub one} & \texttt{RisingBlockPoly} \\
+Proposition~\ref{prop:fd_factor}(a) & \texttt{factorial\ub mul\ub prime\ub eq} & \texttt{FiniteDiffFiltration} \\
+Proposition~\ref{prop:fd_factor}(b) & \texttt{u\ub mul\ub prime\ub finite\ub diff\ub zLocal} & \texttt{FiniteDiffFiltration} \\
+Lemma~\ref{lem:poly_fd} & \texttt{sum\ub alternating\ub choose\ub eval\ub eq} & \texttt{FiniteDiffFiltration} \\
+Lemma~\ref{lem:power_sum} & \texttt{exists\ub powerSumRem} & \texttt{FiniteDiffFiltration} \\
+Lemma~\ref{lem:excess_vanish} & \texttt{HasExcess.alternating\ub sum\ub dvd} & \texttt{FiniteDiffFiltration} \\
+Proposition~\ref{prop:dj_decomp} & \texttt{exists\ub dSeq\ub decomp\ub mod\ub ppow} & \texttt{FiniteDiffFiltration} \\
+Proposition~\ref{prop:master_urp_eval}(a) & \texttt{u\ub mul\ub prime\ub mod\ub ppow\ub master} & \texttt{FiniteDiffFiltration} \\
+Proposition~\ref{prop:master_urp_eval}(b) & \texttt{fermat\ub power\ub sum\ub alternating\ub zmod} & \texttt{FiniteDiffFiltration} \\
+Proposition~\ref{prop:trunclog_inv}(a) & \texttt{truncLogPoly\ub comp\ub one\ub add} & \texttt{Conjecture3} \\
+Proposition~\ref{prop:trunclog_inv}(b) & \texttt{X\ub pow\ub p\ub dvd\ub truncLogPoly\ub comp\ub truncExpMod} & \texttt{Conjecture3} \\
+Proposition~\ref{prop:linear_rec} & \texttt{G\ub coeff\ub linear\ub recurrence} & \texttt{Conjecture3} \\
+\end{longtable}
+}
+
+\begin{thebibliography}{AM24}
+
+\bibitem[AM23]{AviMat:G(x)}
+M.~Avitabile and S.~Mattarei,
+\emph{The {A}rtin-{H}asse series and {L}aguerre polynomials modulo a prime},
+preprint, {\sf arXiv:2308.14736}.
+
+\bibitem[AM24]{AviMat24}
+M.~Avitabile and S.~Mattarei,
+\emph{On some coefficients of the {A}rtin-{H}asse series modulo a prime},
+Indag. Math. (N.S.) \textbf{35} (2024), {\sf arXiv:2308.16034}.
+
+\bibitem[Dic66]{Dickson1}
+Leonard~Eugene Dickson,
+\emph{History of the theory of numbers. {V}ol.~{I}: {D}ivisibility and primality},
+Chelsea Publishing Co., New York, 1966. \MR{0245499}
+
+\bibitem[Fou85]{Fouche'}
+Willem Fouch\'{e},
+\emph{A reciprocity law for polynomials with {B}ernoulli coefficients},
+Trans. Amer. Math. Soc. \textbf{288} (1985), no.~1, 59--67. \MR{0773047}
+
+\bibitem[KS79]{KS}
+Kiyomi Kanesaka and Koji Sekiguchi,
+\emph{Representation of {W}itt vectors by formal power series and its applications},
+Tokyo J. Math. \textbf{2} (1979), no.~2, 349--370. \MR{0560274}
+
+\bibitem[Leh38]{lehmer:bernoulli}
+Emma Lehmer,
+\emph{On congruences involving {B}ernoulli numbers and the quotients of {F}ermat and {W}ilson},
+Ann. of Math. (2) \textbf{39} (1938), no.~2, 350--360. \MR{1503412}
+
+\bibitem[MT13]{MatTau:polylog}
+Sandro Mattarei and Roberto Tauraso,
+\emph{Congruences for central binomial sums and finite polylogarithms},
+J. Number Theory \textbf{133} (2013), no.~1, 131--157. \MR{2981405}
+
+\bibitem[Nie15]{Nielsen}
+N.~Nielsen,
+\emph{Sur les nombres de {B}ernoulli et leur application dans la th\'{e}orie des nombres},
+Overs. Danske Vidensk. Selsk. Forh. \textbf{1915} (1915), 509--524.
+
+\bibitem[Zag14]{zagier:bernoulli}
+Don Zagier,
+\emph{Appendix: {C}urious and {E}xotic {I}dentities for {B}ernoulli {N}umbers},
+Bernoulli numbers and zeta functions, Springer Monographs in Mathematics, Springer, Tokyo, 2014, pp.~xii+274. \MR{3307736}
+
+\end{thebibliography}
+
+\end{document}
