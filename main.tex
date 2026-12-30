@@ -775,9 +775,9 @@ p^{d + k} \,\big|\, [X^d]\, W
 
 It follows immediately from Definition~\ref{def:excess} and Cauchy convolution that:
 \begin{enumerate}
-\item[(E1)] For each $k \in \N$, $\{W \in \Zp[X] : \mathrm{HasExcess}(p, k, W)\}$ is a $\Zp$-submodule of $\Zp[X]$, and $\mathrm{HasExcess}(p, k_2, W) \implies \mathrm{HasExcess}(p, k_1, W)$ whenever $k_1 \le k_2$.
-\item[(E2)] The filtration is graded under multiplication: if $\mathrm{HasExcess}(p, k_1, W_1)$ and $\mathrm{HasExcess}(p, k_2, W_2)$, then $\mathrm{HasExcess}(p, k_1 + k_2, W_1 W_2)$.
-In particular, $\mathrm{HasExcess}(p, 1, B) \implies \mathrm{HasExcess}(p, s, B^s)$ for every $s \ge 1$.
+\item[(E1)] For each $k \in \N$, $\{W \in \Zp[X] : \mathrm{HasExcess}(p, k, W)\}$ is a $\Zp$-submodule of $\Zp[X]$, and $\mathrm{HasExcess}(p, k_2, W)$ implies $\mathrm{HasExcess}(p, k_1, W)$ whenever $k_1 \le k_2$.
+\item[(E2)] The filtration is graded under multiplication: whenever $\mathrm{HasExcess}(p, k_1, W_1)$ and $\mathrm{HasExcess}(p, k_2, W_2)$ hold, so does $\mathrm{HasExcess}(p, k_1 + k_2, W_1 W_2)$.
+In particular, $\mathrm{HasExcess}(p, 1, B)$ implies $\mathrm{HasExcess}(p, s, B^s)$ for every $s \ge 1$.
 \item[(E3)] For any polynomial $F \in \Zp[T]$, the scaled composition $A(X) := F(p X)$ satisfies $\mathrm{HasExcess}(p, 0, A)$.
 Consequently, for any $r < p$, defining the truncated logarithm and exponential over $\Zp$ by
 \[
