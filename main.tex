@@ -7,6 +7,7 @@
 \usepackage{longtable}
 \usepackage{url}
 \usepackage[hypertexnames=false]{hyperref}
+\usepackage{bookmark}
 
 \setlength{\emergencystretch}{3em}
 \allowdisplaybreaks
@@ -461,14 +462,14 @@ T^{p-1}
 \begin{proof}
 Insert~\eqref{eq:P_decomp} into the left-hand side of~\eqref{eq:telescoping}:
 \begin{align*}
-(T + 1) P(T + 1) - T P(T)
-&\;=\;
+&(T + 1) P(T + 1) - T P(T)\\
+&\quad=\;
 (-1 + p w_p)
 \;+\;
 \sum_{u=1}^{p-2} p b_u \bigl((T + 1)^{u+1} - T^{u+1}\bigr)
 \;+\;
 \bigl((T + 1)^p - T^p\bigr)\\
-&\;=\;
+&\quad=\;
 p\!\left(
 w_p
 + \sum_{k=1}^{p-1} \frac{\binom{p}{k}}{p} T^k
@@ -784,7 +785,11 @@ L_r(X) \;:=\; \sum_{s=1}^{r} \frac{X^s}{s} \;\in\; \Zp[X],
 \qquad
 E_r(Y) \;:=\; \sum_{m=0}^{r} \frac{Y^m}{m!} \;\in\; \Zp[Y],
 \]
-if $\mathrm{HasExcess}(p, 0, A)$ and $\mathrm{HasExcess}(p, 1, B)$, then expanding $(A + B)^m - A^m = \sum_{k=0}^{m-1} \binom{m}{k} A^k B^{m-k}$ shows that $E_r(A + B) - E_r(A)$ satisfies $\mathrm{HasExcess}(p, 1, E_r(A + B) - E_r(A))$.
+if $\mathrm{HasExcess}(p, 0, A)$ and $\mathrm{HasExcess}(p, 1, B)$, then expanding the binomial difference
+\[
+(A + B)^m - A^m \;=\; \sum_{k=0}^{m-1} \binom{m}{k} A^k B^{m-k}
+\]
+shows that the difference $D_r := E_r(A + B) - E_r(A)$ satisfies $\mathrm{HasExcess}(p, 1, D_r)$.
 \end{enumerate}
 
 The decisive property of $\mathrm{HasExcess}(p, 1, W)$ is that its $r$-th forward difference at $0$ is automatically divisible by $p^{r+1}$.
@@ -1237,7 +1242,7 @@ Three methodological safeguards guarantee the fidelity of the formalization:
 \end{enumerate}
 
 {\footnotesize
-\begin{longtable}{@{}p{0.25\textwidth}p{0.48\textwidth}p{0.21\textwidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}@{}}
 \caption{Complete 1-to-1 correspondence between the mathematical results in this paper and the 50 audited declarations in the Lean~4 library \texttt{ArtinHasseBernoulli}.}\label{tab:correspondence}\\
 \toprule
 Paper Result & Lean~4 Declaration (\texttt{ArtinHasseBernoulli.*}) & Module (\texttt{.lean}) \\

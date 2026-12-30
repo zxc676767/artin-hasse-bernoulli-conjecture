@@ -38,7 +38,7 @@ $$\gamma(X) \;=\; \sum_{n=1}^{p-2} \frac{B_n}{n} X^{p - n}, \qquad \rho(X) \;=\;
 
 | File | UTF-8 Lines | Description |
 | :--- | ---: | :--- |
-| `main.tex` | 1358 | Publication-grade `amsart` research manuscript |
+| `main.tex` | 1363 | Publication-grade `amsart` research manuscript |
 | `lean/ArtinHasseBernoulli/ZLocal.lean` | 418 | $B_1 = -1/2$, subring $\mathbb{Z}_{(p)} \subseteq \mathbb{Q}$, $\mathrm{toZMod}_p$, $B_n \in \mathbb{Z}_{(p)}$ ($n \le p - 2$) |
 | `lean/ArtinHasseBernoulli/PowerSeriesAH.lean` | 1151 | Genuine $\operatorname{AH}_p(X) \in \mathbb{Q}\llbracket X \rrbracket$, Kanesaka–Sekiguchi recursion, combinatorial formula, Dieudonné–Dwork identity, $\forall n,\, u_n \in \mathbb{Z}_{(p)}$ |
 | `lean/ArtinHasseBernoulli/RisingBlockPoly.lean` | 1299 | $P(T) \pmod{p^2}$, Kummer-free Bernoulli formula for $\overline{b}_u$, Emma Lehmer's congruence, functional equation for $\gamma(X)$ |
