@@ -5,8 +5,12 @@
 //!        sum_{r=0}^k (-1)^r r a_{r p} a_{(k-r) p} == B_{p-k} / k (mod p)  for 1 < k < p
 //!   3. All equivalent polynomial congruences (8), (9), (10), (12), the block-polynomial
 //!      sub-mod-p^2 Bernoulli formula, Emma Lehmer's congruence (7), Avitabile-Mattarei's
-//!      functional equation (16), and explicit formulas for a_{2p}, a_{3p}, a_{4p}, a_{5p},
-//!      a_{6p}, a_{7p}, a_{8p}, and a_{9p} across all odd primes p in {3, 5, 7, 11, 13, 17, 19}.
+//!      functional equation (16), Full Propositions 1 & 2, the k = p boundary theorems
+//!      ([X^p](X G'/G) = w_p and S_p = 0), Granville's polynomial congruence (17), the
+//!      symmetrized functional equation (15), Nielsen's amended congruence for integers x,
+//!      divided-Bernoulli Fermat/sixth-root/eighth-root sums (Corollaries 7 & 8), universal
+//!      partition closed forms, explicit formulas for a_{2p}..a_{11p}, and the Second-Window
+//!      Logarithmic Derivative Conjecture mod X^{2p} across odd primes p in {3,5,7,11,13,17,19}.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -464,19 +468,40 @@ fn exact_artin_hasse_recursion(p: usize, max_n: usize) -> Vec<BigRat> {
 }
 
 /// Compute exact rational u_n for n < p^3 via combinatorial formula Eq. (2):
-///   n = k_0 + k_1 p + k_2 p^2  (sufficient for all n <= (p-1)p < p^2!)
-fn exact_artin_hasse_combinatorial_lt_p2(p: usize, n: usize, fact: &[BigUint]) -> BigRat {
-    assert!(n < p * p);
-    let mut sum = BigRat::zero();
-    let mut p_pow = BigUint::one();
+///   n = k_0 + k_1 p + k_2 p^2
+/// Accumulates exact integer numerators over the common denominator `n! * p^{n / p}`
+/// so `BigRat::new` (GCD reduction) runs only once per `n`.
+fn exact_artin_hasse_combinatorial_lt_p3(p: usize, n: usize, fact: &[BigUint]) -> BigRat {
+    let p2 = p * p;
+    assert!(n < p2 * p);
     let pu = p as u64;
-    for k1 in 0..=(n / p) {
-        let k0 = n - k1 * p;
-        let den = fact[k0].mul(&fact[k1]).mul(&p_pow);
-        sum = sum.add(&BigRat::new(BigInt::one(), den));
-        p_pow = p_pow.mul_u64(pu);
+    let max_e = n / p; // since p >= 2, p*(k_1 + 2*k_2) <= k_1*p + k_2*p^2 <= n
+    let mut p_pows = Vec::with_capacity(max_e + 1);
+    p_pows.push(BigUint::one());
+    for i in 1..=max_e {
+        let next = p_pows[i - 1].mul_u64(pu);
+        p_pows.push(next);
     }
-    sum
+    let mut total_num = BigUint::zero();
+    for k2 in 0..=(n / p2) {
+        let rem = n - k2 * p2;
+        for k1 in 0..=(rem / p) {
+            let k0 = rem - k1 * p;
+            let f_prod = fact[k0].mul(&fact[k1]).mul(&fact[k2]);
+            let (mult, r0) = fact[n].div_rem(&f_prod);
+            debug_assert!(r0.is_zero());
+            let exp_diff = max_e - (k1 + 2 * k2);
+            total_num = total_num.add(&mult.mul(&p_pows[exp_diff]));
+        }
+    }
+    let common_den = fact[n].mul(&p_pows[max_e]);
+    BigRat::new(
+        BigInt {
+            neg: false,
+            mag: total_num,
+        },
+        common_den,
+    )
 }
 
 /// Polynomial operations over Z[T]
@@ -551,7 +576,14 @@ fn poly_mod_shift(poly: &[u64], c: u64, p: u64) -> Vec<u64> {
 
 fn verify_prime(p: usize) {
     let pu = p as u64;
-    let max_n = (p - 1) * p;
+    let max_k = if p <= 7 {
+        p * p - 1
+    } else if p <= 13 {
+        2 * p
+    } else {
+        p
+    };
+    let max_n = max_k * p;
 
     // Precompute exact factorials up to max_n
     let mut fact = vec![BigUint::one(); max_n + 1];
@@ -564,12 +596,13 @@ fn verify_prime(p: usize) {
     assert_eq!(u[1], BigRat::one());
     let mut a_all = vec![0u64; max_n + 1];
     for n in 0..=max_n {
-        let u_comb = exact_artin_hasse_combinatorial_lt_p2(p, n, &fact);
+        let u_comb = exact_artin_hasse_combinatorial_lt_p3(p, n, &fact);
         assert_eq!(u[n], u_comb, "Eq.(2) vs Eq.(3) mismatch at p={} n={}", p, n);
         assert!(u[n].is_p_integral(pu), "u_n not p-integral at p={} n={}", p, n);
         a_all[n] = u[n].to_zmod(pu);
     }
     let a_rp: Vec<u64> = (0..p).map(|r| a_all[r * p]).collect();
+    let a_rp_ext: Vec<u64> = (0..=max_k).map(|r| a_all[r * p]).collect();
 
     // 2. Exact Bernoulli numbers B_0, ..., B_{p-1} (check B_1 = -1/2) and Lehmer's congruence (7)
     let bern = exact_bernoulli(p - 1);
@@ -907,6 +940,354 @@ fn verify_prime(p: usize) {
         );
         f9_pure = mod_sub(f9_pure, c9, pu);
         assert_eq!(a_rp[9], f9_pure, "a_{{9p}} pure formula failed at p={}", p);
+    }
+    if p > 11 {
+        let c3 = mod_mul(b_mod[p - 3], mod_inv(9, pu), pu);
+        let c5 = mod_mul(b_mod[p - 5], mod_inv(25, pu), pu);
+        let c7 = mod_mul(b_mod[p - 7], mod_inv(49, pu), pu);
+        let c9 = mod_mul(b_mod[p - 9], mod_inv(81, pu), pu);
+        let c11 = mod_mul(b_mod[p - 11], mod_inv(121, pu), pu);
+        let half_c3_sq = mod_mul(mod_mul(c3, c3, pu), mod_inv(2, pu), pu);
+        let sixth_c3_cu = mod_mul(mod_pow(c3, 3, pu), mod_inv(6, pu), pu);
+        let half_c5_sq = mod_mul(mod_mul(c5, c5, pu), mod_inv(2, pu), pu);
+
+        // a_{10p} = a_p^{10}/10! - c3 a_{7p} - c5 a_{5p} - (c3^2/2) a_{4p} - c7 a_{3p}
+        //           - c3 c5 a_{2p} - (c3^3/6 + c9) a_p - c5^2/2 - c3 c7
+        let mut f10 = mod_mul(mod_pow(ap, 10, pu), mod_inv(3628800 % pu, pu), pu);
+        f10 = mod_sub(f10, mod_mul(c3, a_rp[7], pu), pu);
+        f10 = mod_sub(f10, mod_mul(c5, a_rp[5], pu), pu);
+        f10 = mod_sub(f10, mod_mul(half_c3_sq, a_rp[4], pu), pu);
+        f10 = mod_sub(f10, mod_mul(c7, a_rp[3], pu), pu);
+        f10 = mod_sub(f10, mod_mul(mod_mul(c3, c5, pu), a_rp[2], pu), pu);
+        f10 = mod_sub(f10, mod_mul(mod_add(sixth_c3_cu, c9, pu), ap, pu), pu);
+        f10 = mod_sub(f10, half_c5_sq, pu);
+        f10 = mod_sub(f10, mod_mul(c3, c7, pu), pu);
+        assert_eq!(a_rp[10], f10, "a_{{10p}} formula failed at p={}", p);
+
+        // a_{11p} = a_p^{11}/11! - c3 a_{8p} - c5 a_{6p} - (c3^2/2) a_{5p} - c7 a_{4p}
+        //           - c3 c5 a_{3p} - (c3^3/6 + c9) a_{2p} - (c5^2/2 + c3 c7) a_p
+        //           - (c3^2/2) c5 - c11
+        let mut f11 = mod_mul(mod_pow(ap, 11, pu), mod_inv(39916800 % pu, pu), pu);
+        f11 = mod_sub(f11, mod_mul(c3, a_rp[8], pu), pu);
+        f11 = mod_sub(f11, mod_mul(c5, a_rp[6], pu), pu);
+        f11 = mod_sub(f11, mod_mul(half_c3_sq, a_rp[5], pu), pu);
+        f11 = mod_sub(f11, mod_mul(c7, a_rp[4], pu), pu);
+        f11 = mod_sub(f11, mod_mul(mod_mul(c3, c5, pu), a_rp[3], pu), pu);
+        f11 = mod_sub(f11, mod_mul(mod_add(sixth_c3_cu, c9, pu), a_rp[2], pu), pu);
+        f11 = mod_sub(
+            f11,
+            mod_mul(mod_add(half_c5_sq, mod_mul(c3, c7, pu), pu), ap, pu),
+            pu,
+        );
+        f11 = mod_sub(f11, mod_mul(half_c3_sq, c5, pu), pu);
+        f11 = mod_sub(f11, c11, pu);
+        assert_eq!(a_rp[11], f11, "a_{{11p}} formula failed at p={}", p);
+    }
+
+    // 10. Extension 1: Full Proposition 1, Full Proposition 2 (k < p^2 - 1), and k = p Boundary!
+    let g_ext: Vec<u64> = (0..=max_k)
+        .map(|n| if n % 2 == 0 { a_rp_ext[n] } else { mod_sub(0, a_rp_ext[n], pu) })
+        .collect();
+    let g_neg_ext: Vec<u64> = a_rp_ext.clone();
+    let mut h_ext = vec![0u64; max_k + 1];
+    let mut pk = 1usize;
+    while pk - 1 <= max_k {
+        h_ext[pk - 1] = 1;
+        pk *= p;
+    }
+    let gg_ext = poly_mod_mul_trunc(&g_ext, &g_neg_ext, pu, max_k + 1);
+    let ggh_ext = poly_mod_mul_trunc(&gg_ext, &h_ext, pu, max_k + 1);
+    for deg in 0..=max_k {
+        let expected = if deg == 0 { 1 } else { 0 };
+        assert_eq!(ggh_ext[deg], expected, "Full Prop 1 failed at p={} deg={}", p, deg);
+    }
+    // Full Proposition 2 for all tested k < p^2 - 1
+    for deg in 0..=max_k.min(p * p - 2) {
+        let expected = if deg % (p - 1) == 0 {
+            let j = deg / (p - 1);
+            if j % 2 == 0 { 1 } else { pu - 1 }
+        } else {
+            0
+        };
+        assert_eq!(gg_ext[deg], expected, "Full Prop 2 failed at p={} deg={}", p, deg);
+    }
+
+    // Crossing the X^p Barrier: X G'(X) == (w_p X - gamma(X) + w_p X^p) G(X) (mod X^{p+1})
+    // and S_p = sum_{r=0}^p (-1)^r r a_{rp} a_{(p-r)p} = 0 in F_p!
+    let g_ext_deriv = poly_mod_deriv(&g_ext, pu);
+    let mut x_g_ext_deriv = vec![0u64; max_k + 1];
+    for i in 0..g_ext_deriv.len().min(max_k) {
+        x_g_ext_deriv[i + 1] = g_ext_deriv[i];
+    }
+    let mut rhs_barrier = vec![0u64; p + 1];
+    rhs_barrier[1] = wp;
+    for deg in 2..p {
+        rhs_barrier[deg] = mod_sub(0, gamma[deg], pu);
+    }
+    rhs_barrier[p] = wp;
+    let barrier_prod = poly_mod_mul_trunc(&rhs_barrier, &g_ext, pu, p + 1);
+    assert_eq!(
+        &x_g_ext_deriv[0..=p],
+        &barrier_prod[0..=p],
+        "Crossing X^p barrier (L_p = w_p) failed at p={}",
+        p
+    );
+    let mut s_p = 0u64;
+    for r in 0..=p {
+        let term = mod_mul(
+            mod_mul((r as u64) % pu, a_rp_ext[r], pu),
+            a_rp_ext[p - r],
+            pu,
+        );
+        s_p = if r % 2 == 0 {
+            mod_add(s_p, term, pu)
+        } else {
+            mod_sub(s_p, term, pu)
+        };
+    }
+    assert_eq!(s_p, 0, "Boundary sum S_p != 0 at p={}", p);
+
+    // 11. Extension 2: Granville polynomial, Symmetrized Feq (15), Nielsen's Congruence,
+    //     Fermat quotient sum at X=1/2, Corollary 7 (sixth roots), and Corollary 8 (eighth roots)
+    // Symmetrized functional equation (15):
+    //   gamma(X) + gamma(1 - X) == -£_1(X) - X^{p-1} - (1 - X)^{p-1} + w_p + 1 in F_p[X]
+    let gamma_xp1 = poly_mod_shift(&gamma, 1, pu);
+    let mut gamma_1_minus_x = vec![0u64; p];
+    for (deg, &c) in gamma_xp1.iter().enumerate() {
+        gamma_1_minus_x[deg] = if deg % 2 == 0 { c } else { mod_sub(0, c, pu) };
+    }
+    let mut x_p1 = vec![0u64; p];
+    x_p1[p - 1] = 1;
+    let xp1_shifted = poly_mod_shift(&x_p1, 1, pu);
+    let mut one_minus_x_p1 = vec![0u64; p];
+    for (deg, &c) in xp1_shifted.iter().enumerate() {
+        one_minus_x_p1[deg] = if deg % 2 == 0 { c } else { mod_sub(0, c, pu) };
+    }
+    for deg in 0..p {
+        let lhs = mod_add(gamma[deg], gamma_1_minus_x[deg], pu);
+        let mut rhs = mod_sub(0, pound1[deg], pu);
+        if deg == p - 1 {
+            rhs = mod_sub(rhs, 1, pu);
+        }
+        rhs = mod_sub(rhs, one_minus_x_p1[deg], pu);
+        if deg == 0 {
+            rhs = mod_add(rhs, mod_add(wp, 1, pu), pu);
+        }
+        assert_eq!(lhs, rhs, "Symmetrized Feq (15) failed at p={} deg={}", p, deg);
+    }
+
+    // Granville congruence (1 - x^p - (1 - x)^p) / p == £_1(x) (mod p)
+    // and Nielsen's amended congruence for ALL x in [-3p, 3p]!
+    let span = 3 * (p as i64);
+    for x in -span..=span {
+        let x_bi = BigInt::from_i64(x);
+        let one_minus_x_bi = BigInt::from_i64(1 - x);
+        let mut xp = BigInt::one();
+        let mut omxp = BigInt::one();
+        for _ in 0..p {
+            xp = xp.mul(&x_bi);
+            omxp = omxp.mul(&one_minus_x_bi);
+        }
+        let gran_num = BigInt::one().sub(&xp).sub(&omxp);
+        let gran_q = gran_num
+            .div_exact_u64(pu)
+            .expect("1 - x^p - (1 - x)^p not divisible by p");
+        let x_mod = x_bi.rem_euclid_u64(pu);
+        let mut p1_ev = 0u64;
+        let mut xpow = 1u64;
+        for &c in &pound1 {
+            p1_ev = mod_add(p1_ev, mod_mul(c, xpow, pu), pu);
+            xpow = mod_mul(xpow, x_mod, pu);
+        }
+        assert_eq!(
+            gran_q.rem_euclid_u64(pu),
+            p1_ev,
+            "Granville congruence failed at p={} x={}",
+            p,
+            x
+        );
+
+        // Nielsen: gamma(x mod p) == ((x^p - x)/p) + w_p x + floor(x / p) (mod p)
+        let x_qp = xp
+            .sub(&x_bi)
+            .div_exact_u64(pu)
+            .expect("x^p - x not divisible by p");
+        let floor_xp = x.div_euclid(p as i64);
+        let floor_mod = BigInt::from_i64(floor_xp).rem_euclid_u64(pu);
+        let nielsen_rhs = mod_add(
+            mod_add(x_qp.rem_euclid_u64(pu), mod_mul(wp, x_mod, pu), pu),
+            floor_mod,
+            pu,
+        );
+        let mut gamma_ev = 0u64;
+        let mut xpow2 = 1u64;
+        for &c in &gamma {
+            gamma_ev = mod_add(gamma_ev, mod_mul(c, xpow2, pu), pu);
+            xpow2 = mod_mul(xpow2, x_mod, pu);
+        }
+        assert_eq!(
+            gamma_ev, nielsen_rhs,
+            "Nielsen amended congruence failed at p={} x={}",
+            p, x
+        );
+    }
+
+    // Fermat quotient sum: sum_{n=1}^{p-2} 2^n B_n / n == -q_p(2) + w_p - 1 (mod p)
+    let mut two_p1 = BigUint::one();
+    for _ in 0..(p - 1) {
+        two_p1 = two_p1.mul_u64(2);
+    }
+    let (qp2_big, qp2_rem) = two_p1.sub(&BigUint::one()).div_rem_u64(pu);
+    assert_eq!(qp2_rem, 0);
+    let qp2 = qp2_big.div_rem_u64(pu).1;
+    let mut fermat_bern_sum = 0u64;
+    let mut two_n = 2u64 % pu;
+    for n in 1..=(p - 2) {
+        let term = mod_mul(mod_mul(two_n, b_mod[n], pu), mod_inv(n as u64, pu), pu);
+        fermat_bern_sum = mod_add(fermat_bern_sum, term, pu);
+        two_n = mod_mul(two_n, 2, pu);
+    }
+    let fermat_expected = mod_sub(mod_sub(wp, qp2, pu), 1, pu);
+    assert_eq!(
+        fermat_bern_sum, fermat_expected,
+        "Fermat quotient Bernoulli sum failed at p={}",
+        p
+    );
+
+    if p > 3 {
+        // Corollary 7 (sixth roots):
+        //   sum_{m=0}^{(p-5)/6} B_{p - 6m - 3} / (2m + 1) == -1/2 (if p == 1 mod 3) else 1
+        let mut sixth_sum = 0u64;
+        for m in 0..=((p - 5) / 6) {
+            let term = mod_mul(
+                b_mod[p - 6 * m - 3],
+                mod_inv((2 * m + 1) as u64, pu),
+                pu,
+            );
+            sixth_sum = mod_add(sixth_sum, term, pu);
+        }
+        let sixth_expected = if p % 3 == 1 {
+            mod_sub(0, mod_inv(2, pu), pu)
+        } else {
+            1
+        };
+        assert_eq!(
+            sixth_sum, sixth_expected,
+            "Corollary 7 (sixth-root sum) failed at p={}",
+            p
+        );
+
+        // Corollary 8 (eighth roots):
+        //   -sum_{n=3}^{p-2} (B_{p-n} / n) (-1)^{(n^2-1)/8} 2^{(n+1)/2}
+        //     == q_p(2) + 2 w_p + 3 * (1 - (-1)^{(p-1)/2}) / 2  (mod p)
+        let mut eighth_sum = 0u64;
+        for n in 3..=(p - 2) {
+            if b_mod[p - n] == 0 {
+                continue;
+            }
+            let sign_e = ((n * n - 1) / 8) % 2;
+            let pow2 = mod_pow(2, ((n + 1) / 2) as u64, pu);
+            let mag = mod_mul(
+                mod_mul(b_mod[p - n], mod_inv(n as u64, pu), pu),
+                pow2,
+                pu,
+            );
+            // Notice leading minus sign in -sum_{n=3}^{p-2} ...
+            eighth_sum = if sign_e == 0 {
+                mod_sub(eighth_sum, mag, pu)
+            } else {
+                mod_add(eighth_sum, mag, pu)
+            };
+        }
+        let extra = if ((p - 1) / 2) % 2 == 0 { 0u64 } else { 3 % pu };
+        let eighth_expected = mod_add(mod_add(qp2, mod_mul(2, wp, pu), pu), extra, pu);
+        assert_eq!(
+            eighth_sum, eighth_expected,
+            "Corollary 8 (eighth-root sum) failed at p={}",
+            p
+        );
+    }
+
+    // 12. Extension 3a: Universal odd-partition closed form for ALL 0 <= k < p!
+    //   G(-X) = sum_{k>=0} a_{kp} X^k == exp_{<p}(a_p X - sum_{j=1}^{(p-3)/2} c_{2j+1} X^{2j+1} - (1/2) X^{p-1}) (mod X^p)
+    let odd_parts: Vec<(usize, u64)> = (0..((p - 1) / 2))
+        .map(|j| {
+            let r = 2 * j + 1;
+            let coeff = if j == 0 {
+                ap
+            } else {
+                mod_sub(
+                    0,
+                    mod_mul(b_mod[p - r], mod_inv((r * r) as u64 % pu, pu), pu),
+                    pu,
+                )
+            };
+            (r, coeff)
+        })
+        .collect();
+    // Compute partition sum for each k in 0..p via dynamic programming over odd parts
+    let mut dp = vec![0u64; p];
+    dp[0] = 1;
+    for &(r, coeff) in &odd_parts {
+        let mut next_dp = vec![0u64; p];
+        for k in 0..p {
+            if dp[k] == 0 {
+                continue;
+            }
+            let mut e = 0usize;
+            let mut ce_div_efact = 1u64;
+            while k + r * e < p {
+                next_dp[k + r * e] =
+                    mod_add(next_dp[k + r * e], mod_mul(dp[k], ce_div_efact, pu), pu);
+                e += 1;
+                if k + r * e >= p {
+                    break;
+                }
+                ce_div_efact = mod_mul(
+                    ce_div_efact,
+                    mod_mul(coeff, mod_inv(e as u64, pu), pu),
+                    pu,
+                );
+            }
+        }
+        dp = next_dp;
+    }
+    for k in 0..p {
+        let expected = if k == p - 1 {
+            mod_sub(dp[k], mod_inv(2, pu), pu)
+        } else {
+            dp[k]
+        };
+        assert_eq!(
+            a_rp[k], expected,
+            "Universal odd-partition closed form failed at p={} k={}",
+            p, k
+        );
+    }
+
+    // 13. Extension 3b: Second-Window Logarithmic Derivative Conjecture (tested for p <= 13, max_k >= 2p):
+    //   X G'(X) == (w_p (X + X^p) - gamma(X) - X^p gamma'(X) + X^{2p - 1}) G(X)  (mod X^{2p})
+    if max_k >= 2 * p {
+        let gamma_deriv = poly_mod_deriv(&gamma, pu);
+        let mut second_win = vec![0u64; 2 * p];
+        second_win[1] = wp;
+        for deg in 2..p {
+            second_win[deg] = mod_sub(0, gamma[deg], pu);
+        }
+        second_win[p] = wp;
+        for (i, &gd) in gamma_deriv.iter().enumerate() {
+            if p + i < 2 * p {
+                second_win[p + i] = mod_sub(second_win[p + i], gd, pu);
+            }
+        }
+        second_win[2 * p - 1] = mod_add(second_win[2 * p - 1], 1, pu);
+        let sw_rhs = poly_mod_mul_trunc(&second_win, &g_ext, pu, 2 * p);
+        assert_eq!(
+            &x_g_ext_deriv[0..(2 * p)],
+            &sw_rhs[0..(2 * p)],
+            "Second-Window Conjecture failed at p={}",
+            p
+        );
     }
 
     println!(

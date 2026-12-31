@@ -32,6 +32,7 @@
 \newtheorem{prop}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{cor}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
 
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
@@ -65,8 +66,8 @@ G(X) \;\equiv\; \explt\!\bigl(w_p X + \rho(X)\bigr) \pmod{X^p},
 \]
 Our proof is completely elementary and Kummer-free: it avoids Kummer's congruences, the Von Staudt--Clausen theorem, Nielsen's congruence, Faulhaber's formula, and $p$-adic integration.
 Instead, it combines a sub-modulo-$p^2$ telescoping identity for the rising-factorial block polynomial $P(T) = \prod_{t=1}^{p-1}(T + t) \in \Z[T]$---which simultaneously yields short new proofs of Emma Lehmer's 1938 congruence $(1 + p B_{p-1})/p \equiv w_p + 1 \pmod{p}$ and Avitabile and Mattarei's functional equation for $\gamma(X)$---with a degree-versus-$p$-adic-weight filtration under the $r$-th forward-difference operator $\Delta^r$.
-As further consequences, we prove the characteristic-$p$ polynomial identity $\pounds_1(1 + Z) = -\sum_{k=1}^{p-1} (-1)^{k-1} Z^k/k$, establish all four equivalent congruences of Avitabile and Mattarei, confirm unconditionally their conditional formula for $a_{7p}$, and derive new closed-form polynomial expressions for $a_{8p}$ and $a_{9p}$.
-Every definition, lemma, proposition, theorem, and corollary in this paper has been formalized from first principles with zero unproved assumptions in Lean~4 (\texttt{v4.37.1} / Mathlib4) and independently verified in exact arbitrary-precision arithmetic for $p \in \{3, 5, 7, 11, 13, 17, 19\}$.
+As further consequences, we prove the characteristic-$p$ polynomial identity $\pounds_1(1 + Z) = -\sum_{k=1}^{p-1} (-1)^{k-1} Z^k/k$, establish all four equivalent congruences of Avitabile and Mattarei, derive a universal odd-partition closed form for $a_{k p}$ across the entire primary window $0 \le k < p$ (confirming unconditionally their conditional formula for $a_{7p}$ and extending explicit closed forms to $a_{8p}, a_{9p}, a_{10p}, a_{11p}$), prove Avitabile and Mattarei's infinite-degree subsequence identity and full quadratic-range relation ($0 \le k < p^2 - 1$), cross the singular $X^p$ barrier by proving $[X^p](X G'(X)/G(X)) = w_p$ and $\sum_{r=0}^{p} (-1)^r r\, a_{r p}\, a_{(p-r)p} = 0$, and recover Nielsen's amended congruence for all $x \in \Z$ together with Avitabile and Mattarei's divided-Bernoulli Fermat-quotient, sixth-root, and eighth-root congruences without Kummer's congruences or complex roots of unity.
+Every definition, lemma, proposition, theorem, and corollary in this paper has been formalized from first principles with zero unproved assumptions in Lean~4 (\texttt{v4.37.1} / Mathlib4, 10 files, 11,714 lines, 84 compile-time axiom audits) and independently verified in exact arbitrary-precision arithmetic for $p \in \{3, 5, 7, 11, 13, 17, 19\}$.
 \end{abstract}
 
 \maketitle
@@ -219,9 +220,48 @@ Let $p$ be an odd prime.
 \end{enumerate}
 \end{cor}
 
-Iterating the linear coefficient recurrence extracted from~\eqref{eq:AM9} establishes all explicit low-index formulas in~\cite[Section~3]{AviMat24}---including an unconditional proof of Avitabile and Mattarei's conditional formula for $a_{7p}$---and extends the sequence to $a_{8p}$ and $a_{9p}$.
+Iterating the linear coefficient recurrence extracted from~\eqref{eq:AM9}---or, more conceptually, expanding Theorem~\ref{thm:main1} into an explicit sum over odd-part partitions---yields a universal closed-form formula for $a_{k p}$ valid for \emph{every} $0 \le k < p$, establishes all explicit low-index formulas in~\cite[Section~3]{AviMat24} (including an unconditional proof of Avitabile and Mattarei's conditional formula for $a_{7p}$), and extends the explicit polynomial table to $a_{8p}, a_{9p}, a_{10p}$, and $a_{11p}$.
 
-\begin{cor}[Explicit Closed-Form Formulas up to $a_{9p}$]\label{cor:explicit_akp}
+\begin{theorem}[Universal Odd-Partition Closed Form and Inclusion--Exclusion Law]\label{thm:odd_partition}
+Let $p$ be an odd prime, set $M := (p - 1)/2$, and define the odd-part weights $(\alpha_j)_{0 \le j < M}$ in $\F_p$ by
+\[
+\alpha_0 \;:=\; a_p,
+\qquad
+\alpha_j \;:=\; -\frac{B_{p - (2j + 1)}}{(2j + 1)^2}
+\quad (1 \le j < M),
+\]
+together with the odd-degree polynomials $F_{\mathrm{odd}}(X) := \sum_{j=0}^{M-1} \alpha_j X^{2j+1}$ and $B_{\mathrm{odd}}(X) := \sum_{j=1}^{M-1} \frac{B_{p-(2j+1)}}{(2j+1)^2} X^{2j+1} \in \F_p[X]$.
+\begin{enumerate}
+\item[(a)] For every integer $0 \le k < p$, one has
+\[
+a_{k p}
+\;=\;
+[X^k]\,\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)
+\;-\;
+\frac{1}{2}\,\delta_{k,\, p - 1}
+\quad \text{in } \F_p.
+\]
+\item[(b)] Explicitly, for every integer $0 \le k < p$, summing over all $M$-tuples $e = (e_0, \dots, e_{M-1}) \in \{0, \dots, p-1\}^M$ satisfying $\sum_{j=0}^{M-1} (2j + 1) e_j = k$, one has
+\begin{equation}\label{eq:odd_partition_sum}
+a_{k p}
+\;=\;
+\sum_{\substack{(e_0, \dots, e_{M-1}) \in \{0, \dots, p-1\}^M \\ \sum_{j=0}^{M-1} (2j + 1) e_j = k}}
+\;\prod_{j=0}^{M-1} \frac{\alpha_j^{\,e_j}}{e_j!}
+\;-\;
+\frac{1}{2}\,\delta_{k,\, p - 1}
+\quad \text{in } \F_p.
+\end{equation}
+\item[(c)] For every integer $0 \le k < p - 1$, $(a_{r p})$ and $\explt(B_{\mathrm{odd}}(X))$ satisfy the inclusion--exclusion convolution identity
+\[
+\frac{a_p^k}{k!}
+\;=\;
+\sum_{r=0}^{k} a_{(k - r) p}\cdot [X^r]\,\explt\!\bigl(B_{\mathrm{odd}}(X)\bigr)
+\quad \text{in } \F_p.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{cor}[Explicit Closed-Form Formulas up to $a_{11p}$]\label{cor:explicit_akp}
 Let $p$ be an odd prime. In $\F_p$:
 \begin{align*}
 a_{2p} &\;=\; \frac{a_p^2}{2} \quad (p > 3), \qquad\qquad
@@ -234,9 +274,112 @@ a_{7p} &\;=\; \frac{a_p^7}{5040} - \frac{B_{p-3}}{9} a_{4p} - \frac{B_{p-5}}{25}
 a_{8p} &\;=\; \frac{a_p^8}{40320} - \frac{B_{p-3}}{9} a_{5p} - \frac{B_{p-5}}{25} a_{3p} - \frac{B_{p-7}}{49} a_p\\
 &\qquad - \frac{B_{p-3}^2}{162} a_{2p} - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} \quad (p > 9),\\
 a_{9p} &\;=\; \frac{a_p^9}{362880} - \frac{B_{p-3}}{9} a_{6p} - \frac{B_{p-5}}{25} a_{4p} - \frac{B_{p-7}}{49} a_{2p} - \frac{B_{p-3}^2}{162} a_{3p}\\
-&\qquad - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} a_p - \frac{B_{p-3}^3}{4374} - \frac{B_{p-9}}{81} \quad (p > 9).
+&\qquad - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} a_p - \frac{B_{p-3}^3}{4374} - \frac{B_{p-9}}{81} \quad (p > 9),\\
+a_{10p} &\;=\; \frac{a_p^{10}}{3628800} - \frac{B_{p-3}}{9} a_{7p} - \frac{B_{p-5}}{25} a_{5p} - \frac{B_{p-3}^2}{162} a_{4p} - \frac{B_{p-7}}{49} a_{3p}\\
+&\qquad - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} a_{2p} - \left(\frac{B_{p-3}^3}{4374} + \frac{B_{p-9}}{81}\right) a_p\\
+&\qquad - \frac{B_{p-5}^2}{1250} - \frac{B_{p-3}}{9}\frac{B_{p-7}}{49} \quad (p > 11),\\
+a_{11p} &\;=\; \frac{a_p^{11}}{39916800} - \frac{B_{p-3}}{9} a_{8p} - \frac{B_{p-5}}{25} a_{6p} - \frac{B_{p-3}^2}{162} a_{5p} - \frac{B_{p-7}}{49} a_{4p}\\
+&\qquad - \frac{B_{p-3}}{9}\frac{B_{p-5}}{25} a_{3p} - \left(\frac{B_{p-3}^3}{4374} + \frac{B_{p-9}}{81}\right) a_{2p}\\
+&\qquad - \left(\frac{B_{p-5}^2}{1250} + \frac{B_{p-3}}{9}\frac{B_{p-7}}{49}\right) a_p - \frac{B_{p-3}^2}{162}\frac{B_{p-5}}{25} - \frac{B_{p-11}}{121} \quad (p > 11).
 \end{align*}
 \end{cor}
+
+We next investigate two natural questions raised by Theorems~\ref{thm:main1} and~\ref{thm:main2}: what holds in \emph{infinite degree} and across the full quadratic range $0 \le k < p^2 - 1$ of~\eqref{eq:prop2_AM}, and what happens right at the singular boundary $k = p$, where $B_{p-k}/k$ is undefined and $G(X)$ involves $a_{p^2}$?
+Remarkably, because $\frac{d}{dX}(X^p) = 0$ in $\F_p[[X]]$, the coefficient $a_{p^2}$ drops out of $X G'(X)/G(X)$ at degree $p$, allowing Theorem~\ref{thm:main1} to cross the $X^p$ barrier!
+
+\begin{theorem}[Infinite-Degree Proposition~1, Full Proposition~2, and Crossing the $X^p$ Barrier]\label{thm:full_prop12_barrier}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] In $\F_p[[Y]]$, one has the exact infinite-degree formal power series identity
+\[
+G(Y)\, G(-Y) \sum_{i=0}^{\infty} Y^{p^i - 1} \;=\; 1,
+\]
+and equivalently~\cite[Proposition~1, Equation~(4)]{AviMat24}:
+\begin{equation}\label{eq:AM4}
+\left(\sum_{s=0}^{\infty} a_{s p} X^{s p}\right)
+\left(\sum_{r=0}^{\infty} (-1)^r a_{r p} X^{r p}\right)
+\left(\sum_{i=1}^{\infty} X^{p^i}\right)
+\;=\; X^p
+\quad \text{in } \F_p[[X]].
+\end{equation}
+\item[(b)] Equation~\eqref{eq:prop2_AM} holds across the full quadratic range~\cite[Proposition~2]{AviMat24}: for every integer $0 \le k < p^2 - 1$,
+\[
+\sum_{r=0}^{k} (-1)^r a_{r p}\, a_{(k - r) p}
+\;=\;
+\begin{cases}
+(-1)^{k/(p - 1)} & \text{if } (p - 1) \mid k,\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+\item[(c)] At the singular boundary $k = p$, the logarithmic derivative of $G(X)$ satisfies
+\[
+[X^p]\!\left(X\,\frac{G'(X)}{G(X)}\right)
+\;=\;
+w_p
+\quad \text{in } \F_p.
+\]
+\item[(d)] Equation~\eqref{eq:AM8} automatically strengthens to a supercongruence modulo $X^{p+1}$:
+\[
+X G'(X) G(-X)
+\;\equiv\;
+w_p X - \gamma(X)
+\pmod{X^{p + 1}}.
+\]
+\item[(e)] Consequently, at the singular boundary $k = p$, the alternating weighted convolution of Theorem~\ref{thm:main2} vanishes identically:
+\[
+\sum_{r=0}^{p} (-1)^r r\, a_{r p}\, a_{(p - r) p}
+\;=\; 0
+\quad \text{in } \F_p.
+\]
+\end{enumerate}
+\end{theorem}
+
+Finally, we demonstrate that our Kummer-free block-polynomial functional equation (Corollary~\ref{cor:feq_gamma}) recovers the entire divided-Bernoulli theory of~\cite[Sections~4--5]{AviMat24}---including Nielsen's 1915 amended congruence~\cite{Nielsen,Fouche'} for \emph{all} integers $x \in \Z$ and the Fermat-quotient, sixth-root, and eighth-root divided-Bernoulli sums---purely algebraically over $\Z[X]$ and $\F_p[X]$, without complex numbers or algebraic number fields.
+
+\begin{theorem}[Nielsen's Amended Congruence and Divided-Bernoulli Cyclotomic Sums]\label{thm:nielsen_roots}
+Let $p$ be an odd prime, and let $q_p(2) := (2^{p-1} - 1)/p \in \Z$ denote the Fermat quotient of $2$.
+\begin{enumerate}
+\item[(a)] In $\F_p[X]$, $\gamma(X)$ satisfies the symmetrized functional equation~\cite[Equation~(15)]{AviMat24}:
+\begin{equation}\label{eq:symm_feq}
+\gamma(X) + \gamma(1 - X)
+\;=\;
+-\pounds_1(X) - X^{p - 1} - (1 - X)^{p - 1} + w_p + 1.
+\end{equation}
+\item[(b)] (\emph{Nielsen's amended congruence~\cite{Nielsen}, \cite[Proposition~3.1]{Fouche'}, \cite[Proposition~5]{AviMat24}}.) For \emph{every} integer $x \in \Z$ (positive, zero, or negative), $p \mid x(x^{p-1} - 1)$ in $\Z$ and, in $\F_p$,
+\begin{equation}\label{eq:nielsen}
+\begin{split}
+\gamma(x \bmod p)
+&\;=\;
+\left(\frac{x(x^{p - 1} - 1)}{p} \bmod p\right)\\
+&\qquad +\;
+w_p\,(x \bmod p)
+\;+\;
+\bigl(\lfloor x / p \rfloor \bmod p\bigr).
+\end{split}
+\end{equation}
+\item[(c)] In $\F_p$, one has $\sum_{n=1}^{p-2} \frac{2^n B_n}{n} = -q_p(2) + w_p - 1$.
+\item[(d)] (\emph{Sixth-root divided-Bernoulli sum, cf.~\cite[Corollary~7]{AviMat24}}.) For every prime $p > 3$, one has in $\F_p$:
+\begin{equation}\label{eq:cor7_sixth}
+\sum_{m=0}^{\lfloor (p - 5)/6 \rfloor} \frac{B_{p - 6m - 3}}{2m + 1}
+\;=\;
+\begin{cases}
+-1/2 & \text{if } p \equiv 1 \pmod{3},\\
+1 & \text{if } p \equiv 2 \pmod{3}.
+\end{cases}
+\end{equation}
+\item[(e)] (\emph{Eighth-root divided-Bernoulli sum~\cite[Corollary~8]{AviMat24}}.) For every prime $p > 3$, one has in $\F_p$:
+\begin{equation}\label{eq:cor8_eighth}
+-\sum_{n=3}^{p - 2} \frac{B_{p - n}}{n}\, (-1)^{(n^2 - 1)/8}\, 2^{(n + 1)/2}
+\;=\;
+q_p(2) + 2 w_p + \frac{3\bigl(1 - (-1)^{(p - 1)/2}\bigr)}{2}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{rem}\label{rem:cor7_typo}
+In~\cite[Corollary~7]{AviMat24}, the displayed formula $\frac{1}{4} - \frac{3}{4}\bigl(\frac{p}{3}\bigr)$ in terms of the Legendre symbol $\bigl(\frac{p}{3}\bigr) \in \{\pm 1\}$ agrees identically with~\eqref{eq:cor7_sixth} (giving $\frac{1}{4} - \frac{3}{4} = -\frac{1}{2}$ when $p \equiv 1 \pmod{3}$ and $\frac{1}{4} + \frac{3}{4} = 1$ when $p \equiv 2 \pmod{3}$), whereas the accompanying prose in~\cite[Corollary~7]{AviMat24} inadvertently interchanged the two residue classes $p \equiv \pm 1 \pmod{3}$ (for instance, at $p = 5 \equiv 2 \pmod{3}$ the sum reduces to $B_2 = 1/6 \equiv 1 \pmod{5}$, and at $p = 7 \equiv 1 \pmod{3}$ it reduces to $B_4 = -1/30 \equiv -1/2 \pmod{7}$).
+Formalizing~\eqref{eq:cor7_sixth} in Lean~4 immediately detected and confirmed the exact residue-class assignment.
+\end{rem}
 
 \subsection{Architecture of the Kummer-free proof}
 A naive attempt to compute $a_{r p}$ directly from~\eqref{eq:comb_u} encounters two seemingly formidable obstacles:
@@ -1137,7 +1280,58 @@ Applying $X\frac{d}{dX}$ and using $X F'(X) = w_p X - \gamma(X)$ immediately yie
 \end{itemize}
 \end{proof}
 
-Finally, extracting the coefficient of $X^n$ ($1 \le n < p$) in~\eqref{eq:AM9} and using $w_p = -a_p$ yields an explicit $O(n)$-term linear recurrence for $a_{n p}$.
+Finally, extracting the coefficient of $X^n$ ($1 \le n < p$) in~\eqref{eq:AM9} and using $w_p = -a_p$ yields an explicit $O(n)$-term linear recurrence for $a_{n p}$, while substituting $X \mapsto -X$ into Theorem~\ref{thm:main1} yields the universal odd-partition closed form of Theorem~\ref{thm:odd_partition}.
+
+\begin{lemma}[Unsigned Logarithmic Argument Decomposition]\label{lem:expArg_neg_odd}
+Let $p$ be an odd prime and retain the notation of Theorem~\ref{thm:odd_partition}.
+In $\F_p[X]$, one has
+\[
+F(-X)
+\;=\;
+-w_p X + \rho(-X)
+\;=\;
+F_{\mathrm{odd}}(X) - \frac{1}{2} X^{p - 1}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $w_p = -a_p$, the linear term of $F(-X)$ is $-w_p X = a_p X = \alpha_0 X$.
+In $\rho(-X) = \sum_{k=2}^{p-1} (B_{p-k}/k^2)(-X)^k$, every even degree $2 \le k \le p - 3$ has $p - k \ge 3$ odd and hence $B_{p-k} = 0$, every odd degree $k = 2j + 1$ ($1 \le j < (p-1)/2$) contributes $-(B_{p-(2j+1)}/(2j+1)^2) X^{2j+1} = \alpha_j X^{2j+1}$, and the even top degree $k = p - 1$ contributes $(B_1/(p-1)^2) X^{p-1} = -\frac{1}{2} X^{p-1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:odd_partition}]
+Substituting $X \mapsto -X$ into Theorem~\ref{thm:main1} and invoking Lemma~\ref{lem:expArg_neg_odd} gives
+\[
+G(-X)
+\;=\;
+\sum_{k=0}^{\infty} a_{k p} X^k
+\;\equiv\;
+\explt\!\Bigl(F_{\mathrm{odd}}(X) - \frac{1}{2} X^{p - 1}\Bigr)
+\pmod{X^p}.
+\]
+Since $X \mid F_{\mathrm{odd}}(X)$, Property~(T1) together with $[X^0]\explt(F_{\mathrm{odd}}) = 1$ gives
+\[
+\explt\!\Bigl(F_{\mathrm{odd}}(X) - \frac{1}{2} X^{p - 1}\Bigr)
+\;\equiv\;
+\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)\Bigl(1 - \frac{1}{2} X^{p - 1}\Bigr)
+\;\equiv\;
+\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr) - \frac{1}{2} X^{p - 1}
+\pmod{X^p},
+\]
+proving~(a).
+For~(b), iterating Property~(T1) across the $M$ monomial summands of $F_{\mathrm{odd}}(X) = \sum_{j=0}^{M-1} \alpha_j X^{2j+1}$ yields
+\[
+\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)
+\;\equiv\;
+\prod_{j=0}^{M - 1} \explt\!\bigl(\alpha_j X^{2j + 1}\bigr)
+\;=\;
+\prod_{j=0}^{M - 1} \left(\sum_{e_j = 0}^{p - 1} \frac{\alpha_j^{\,e_j}}{e_j!} X^{(2j + 1) e_j}\right)
+\pmod{X^p},
+\]
+and extracting $[X^k]$ for $0 \le k < p$ gives~\eqref{eq:odd_partition_sum}.
+For~(c), notice that $F_{\mathrm{odd}}(X) + B_{\mathrm{odd}}(X) = a_p X$; applying Property~(T1) gives $\explt(a_p X) \equiv \explt(F_{\mathrm{odd}}(X))\,\explt(B_{\mathrm{odd}}(X)) \pmod{X^p}$.
+For $0 \le k < p - 1$, Part~(a) identifies $[X^{k-r}]\explt(F_{\mathrm{odd}}(X))$ with $a_{(k-r)p}$ for every $0 \le r \le k$, so comparing coefficients of $X^k$ yields $a_p^k / k! = \sum_{r=0}^{k} a_{(k-r)p}\,[X^r]\explt(B_{\mathrm{odd}}(X))$.
+\end{proof}
 
 \begin{prop}[Linear Recurrence for $a_{n p}$]\label{prop:linear_rec}
 Let $p$ be an odd prime. For every integer $1 \le n < p$, one has in $\F_p$:
@@ -1156,33 +1350,362 @@ Compare coefficients of $X^n$ ($1 \le n < p$) on both sides of Corollary~\ref{co
 
 \begin{proof}[Proof of Corollary~\ref{cor:explicit_akp}]
 For any odd prime $p$, $p - k$ is odd whenever $k$ is even; thus for $2 \le k \le n < p - 1$ with $k$ even, $B_{p-k} = 0$ (since $p - k \ge 3$).
-Evaluating Proposition~\ref{prop:linear_rec} successively for $n = 2, 3, 4, 5, 6, 7, 8, 9$ (under $p > n$, with $p > 3$ covering $n = 2, 3$, $p > 5$ covering $n = 4, 5$, $p > 7$ covering $n = 6, 7$, and $p > 9$ covering $n = 8, 9$) and clearing $n (-1)^n \in \F_p^{\times}$ yields each stated formula in Corollary~\ref{cor:explicit_akp}.
-In particular, substituting the earlier expressions into $a_{9p}$ also yields the pure polynomial expansion in $a_p$ and $c_m := B_{p-m}/m^2$ ($m \in \{3, 5, 7, 9\}$):
+Evaluating Proposition~\ref{prop:linear_rec} successively for $n = 2, 3, \dots, 11$ (under $p > 3$ for $n = 2, 3$; $p > 5$ for $n = 4, 5$; $p > 7$ for $n = 6, 7$; $p > 9$ for $n = 8, 9$; and $p > 11$ for $n = 10, 11$) and clearing $n (-1)^n \in \F_p^{\times}$ yields each stated formula in Corollary~\ref{cor:explicit_akp}.
+Notice also how Theorem~\ref{thm:odd_partition}(c) explains the recursive structure of Corollary~\ref{cor:explicit_akp}: moving the $r = 0$ term $a_{k p}$ in Theorem~\ref{thm:odd_partition}(c) to one side expresses $a_{k p}$ directly as $a_p^k / k! - \sum_{r=1}^{k} ([X^r]\explt(B_{\mathrm{odd}}))\, a_{(k-r)p}$, where the coefficients $[X^r]\explt(B_{\mathrm{odd}})$ are universal polynomials in $c_{2j+1} := B_{p-(2j+1)}/(2j+1)^2$ ($[X^3] = c_3$, $[X^5] = c_5$, $[X^6] = c_3^2/2$, $[X^7] = c_7$, $[X^8] = c_3 c_5$, $[X^9] = c_3^3/6 + c_9$, $[X^{10}] = c_5^2/2 + c_3 c_7$, $[X^{11}] = (c_3^2/2) c_5 + c_{11}$)!
+\end{proof}
+
+\section{Infinite-Degree Subsequence Identity, Full Proposition~2, and Crossing the \texorpdfstring{$X^p$}{X\^p} Barrier}\label{sec:barrier}
+
+In this section we prove Theorem~\ref{thm:full_prop12_barrier} and formulate a new second-window conjecture modulo $X^{2p}$ uncovered by our exact computational suite.
+
+\subsection{Frobenius power series and explicit reconstruction of \texorpdfstring{$\E_p(X)$}{E\_p(X)}}
+Define the formal power series
 \[
-a_{9p}
-\;=\;
-\frac{a_p^9}{9!}
-- c_3 \frac{a_p^6}{6!}
-+ \frac{c_3^2}{2}\,\frac{a_p^3}{3!}
-- \frac{c_3^3}{6}
-- c_5 \frac{a_p^4}{4!}
-+ c_3 c_5\, a_p
-- c_7 \frac{a_p^2}{2!}
-- c_9
-\quad (p > 9),
+H(X) \;:=\; \sum_{i=0}^{\infty} X^{p^i - 1} \;\in\; \F_p[[X]],
+\qquad
+T(X) \;:=\; \sum_{i=1}^{\infty} X^{p^i} \;\in\; \F_p[[X]].
 \]
-which matches $[X^9]\,\explt(-a_p X + c_3 X^3 + c_5 X^5 + c_7 X^7 + c_9 X^9)$ with $-1$ signs flipped by $(-1)^9 = -1$, directly illustrating Theorem~\ref{thm:main1}.
+
+\begin{lemma}[Characteristic-$p$ Frobenius Substitution and Differential Equation for $\E_p(X)$]\label{lem:frobenius_Ep_ode}
+Let $p$ be a prime.
+\begin{enumerate}
+\item[(a)] For every $S(X) \in \F_p[[X]]$, one has $S(X)^p = S(X^p)$; that is, $[X^n](S^p)$ equals $[X^{n/p}]S$ if $p \mid n$ and $0$ otherwise. In particular, $(S^p)' = 0$ and the map $S \mapsto S^p$ is injective on $\F_p[[X]]$.
+\item[(b)] The modulo-$p$ Artin--Hasse series satisfies $\E_p'(X) = H(X)\,\E_p(X)$ in $\F_p[[X]]$.
+\item[(c)] One has $H(X) = 1 + X^{p - 1} H(X)^p$ and $X^p H(X)^p = T(X)$ in $\F_p[[X]]$.
+\item[(d)] Consequently, $H(X)^p \bigl(T(X)^{p - 1} - 1\bigr) = -1$ in $\F_p[[X]]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), truncating $S$ modulo $X^{n+1}$ reduces $[X^n](S^p)$ to the Frobenius identity $(\sum_{k=0}^{n} c_k X^k)^p = \sum_{k=0}^{n} c_k X^{k p}$ in $\F_p[X]$; injectivity and $(S^p)' = 0$ follow immediately.
+Part~(b) is the $\mathrm{toZMod}_p$ reduction of $\AH_p'(X) = L_p'(X)\AH_p(X)$ in $\Zp[[X]]$.
+Splitting off the $i = 0$ term $1$ in $H(X) = 1 + \sum_{i=1}^{\infty} X^{p^i - 1} = 1 + X^{p-1} \sum_{j=0}^{\infty} (X^p)^{p^j - 1}$ and applying~(a) gives~(c).
+Finally, raising $H(X) - 1 = X^{p-1} H(X)^p$ to the $p$-th power in characteristic $p$ yields
+\[
+H(X)^p - 1
+\;=\;
+\bigl(X^{p - 1} H(X)^p\bigr)^p
+\;=\;
+(X^p)^{p - 1} \bigl(H(X)^p\bigr)^{p - 1} H(X)^p
+\;=\;
+T(X)^{p - 1} H(X)^p,
+\]
+and rearranging gives $H(X)^p(T(X)^{p-1} - 1) = -1$.
+\end{proof}
+
+Observe that any first-order differential equation $D'(X) = H(X) D(X)$ in $\F_p[[X]]$ whose solution vanishes on all multiples-of-$p$ degrees ($[X^{s p}] D = 0$ for all $s \ge 0$) forces $D = 0$ by strong induction on degree: if $p \nmid n$ ($n = m + 1$), then $(m + 1)[X^{m+1}]D = \sum_{q_1 + q_2 = m} [X^{q_1}]H \cdot [X^{q_2}]D = 0$ with $m + 1 \ne 0$ in $\F_p$.
+Guided by this uniqueness principle, define the \emph{universal $p$-block reconstruction series}
+\[
+B_p(X)
+\;:=\;
+\sum_{j=0}^{p - 1} X^j P_j(X),
+\qquad
+P_j(X)
+\;:=\;
+\prod_{k = j + 1}^{p - 1} \bigl(k - T(X)\bigr)
+\;\in\; \F_p[[X]].
+\]
+
+\begin{prop}[Explicit Subsequence Reconstruction of $\E_p(X)$ and Norm Identity]\label{prop:Ep_recon_norm}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] In $\F_p[[X]]$, the series $B_p(X)$ satisfies $B_p'(X) = H(X)\, B_p(X)$.
+\item[(b)] The full modulo-$p$ Artin--Hasse series $\E_p(X)$ is explicitly reconstructed from $G(-X)^p = \sum_{s=0}^{\infty} a_{s p} X^{s p}$ by
+\begin{equation}\label{eq:Ep_recon}
+\E_p(X)
+\;=\;
+-G(-X)^p\, H(X)^p\, B_p(X).
+\end{equation}
+\item[(c)] Moreover, $H(X)^p\, B_p(X)\, B_p(-X) = 1$ in $\F_p[[X]]$.
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+Because $T(X) = X^p H(X)^p$ is supported exclusively on multiples-of-$p$ exponents, every $P_j(X)$ satisfies $P_j'(X) = 0$ and has support in multiples of $p$.
+At $j = 0$, substituting $-T(X)$ into Lemma~\ref{lem:block_decomp}(b) (and using $(-T)^{p-1} = T^{p-1}$ since $p - 1$ is even) gives $P_0(X) = \prod_{k=1}^{p-1}(k - T(X)) = T(X)^{p-1} - 1$.
+
+For~(a), differentiating $B_p(X) = P_0(X) + \sum_{j=1}^{p-1} X^j P_j(X)$ term-by-term and splitting $j = (j - T(X)) + T(X)$ with $(j - T(X)) P_j(X) = P_{j-1}(X)$ and $T(X) = X^p H(X)^p$ yields
+\begin{align*}
+B_p'(X)
+&\;=\;
+\sum_{j=1}^{p - 1} j X^{j - 1} P_j(X)
+\;=\;
+\sum_{j=1}^{p - 1} X^{j - 1} P_{j - 1}(X)
+\;+\;
+X^{p - 1} H(X)^p \sum_{j=1}^{p - 1} X^j P_j(X)\\
+&\;=\;
+\bigl(B_p(X) - X^{p - 1}\bigr)
+\;+\;
+X^{p - 1} H(X)^p \bigl(B_p(X) - P_0(X)\bigr).
+\end{align*}
+Since $-X^{p-1} H(X)^p P_0(X) = -X^{p-1} H(X)^p (T(X)^{p-1} - 1) = +X^{p-1}$ by Lemma~\ref{lem:frobenius_Ep_ode}(d), the two $\pm X^{p-1}$ boundary terms cancel, leaving $(1 + X^{p-1} H(X)^p) B_p(X) = H(X) B_p(X)$ by Lemma~\ref{lem:frobenius_Ep_ode}(c)!
+
+For~(b), let $R(X) := -G(-X)^p H(X)^p B_p(X)$.
+By Lemma~\ref{lem:frobenius_Ep_ode}(a) and Part~(a), $R'(X) = H(X) R(X)$.
+In the expansion $R(X) = -G(-X)^p H(X)^p P_0(X) - \sum_{j=1}^{p-1} X^j G(-X)^p H(X)^p P_j(X)$, the $j$-th summand ($1 \le j \le p - 1$) is supported strictly in residue class $j \bmod p$, whereas the $j = 0$ summand equals $-G(-X)^p H(X)^p (T(X)^{p-1} - 1) = G(-X)^p$ by Lemma~\ref{lem:frobenius_Ep_ode}(d).
+Hence $[X^{s p}] R = [X^{s p}](G(-X)^p) = a_{s p} = [X^{s p}]\E_p$ for all $s \ge 0$, so $\E_p - R = 0$ by differential uniqueness.
+
+For~(c), set $Q(X) := H(X)^p B_p(X) B_p(-X) - 1$.
+Because $p$ is odd, $H(-X) = H(X)$ and $T(-X) = -T(X)$.
+By Part~(a) and the chain rule $(B_p(-X))' = -H(-X) B_p(-X) = -H(X) B_p(-X)$, we have $Q'(X) = 0$.
+Thus $Q = 0$ once $[X^{s p}] Q = 0$ for all $s \ge 0$.
+In $B_p(X) B_p(-X) = \sum_{0 \le j, r < p} (-1)^r X^{j + r} P_j(X) P_r(-X)$, we have $0 \le j + r \le 2p - 2$, so $p \mid (j + r)$ holds if and only if $(j, r) = (0, 0)$ or $r = p - j$ ($1 \le j \le p - 1$).
+For $1 \le j \le p - 1$, $(-1)^{p-j} = (-1)^{j-1}$ (as $p$ is odd); distributing the $j - 1$ minus signs across $P_{p-j}(-X) = \prod_{m=p-j+1}^{p-1}(m + T(X))$ and re-indexing $k = p - m \in \{1, \dots, j - 1\}$ gives
+\[
+(-1)^{p - j} P_j(X)\, P_{p - j}(-X)
+\;=\;
+\prod_{\substack{1 \le k \le p - 1 \\ k \ne j}} \bigl(k - T(X)\bigr).
+\]
+Differentiating the polynomial identity $\prod_{k=1}^{p-1}(k - Y) = Y^{p-1} - 1$ in $\F_p[Y]$ gives $-\sum_{j=1}^{p-1} \prod_{k \ne j}(k - Y) = (p - 1) Y^{p-2} = -Y^{p-2}$; substituting $Y = T(X)$ shows that the $j + r = p$ diagonal terms sum to $X^p T(X)^{p-2}$.
+Therefore, at every degree $s p$, $H(X)^p B_p(X) B_p(-X)$ agrees with
+\[
+H(X)^p \Bigl(\bigl(T(X)^{p - 1} - 1\bigr)^2 + X^p T(X)^{p - 2}\Bigr)
+\;=\;
+-\bigl(T(X)^{p - 1} - 1\bigr) + T(X) T(X)^{p - 2}
+\;=\; 1,
+\]
+using Lemma~\ref{lem:frobenius_Ep_ode}(c)--(d).
+Thus $[X^{s p}] Q = 0$ for all $s \ge 0$, proving $Q = 0$.
+\end{proof}
+
+\subsection{Crossing the \texorpdfstring{$X^p$}{X\^p} barrier and proof of Theorem~\ref{thm:full_prop12_barrier}}
+To cross from $\bmod\, X^p$ to $\bmod\, X^{p+1}$ in Equation~\eqref{eq:AM9}, we exploit two characteristic-$p$ phenomena: first, if $X^p \mid \Delta(X)$ in $\F_p[[X]]$, then $[X^p](X \Delta'(X)) = p\,[X^p]\Delta = 0$ in $\F_p$, so $X^{p+1} \mid X\Delta'(X)$ automatically!
+Second, in Property~(T2), the dropped boundary term $-\frac{X U'(X)}{(p-1)!} U(X)^{p-1}$ equals $+X U'(X) U(X)^{p-1}$ by Wilson's theorem and begins at degree $p$ with coefficient $w_p^p = w_p$.
+
+\begin{prop}[Modulo-$X^{p+1}$ Differential Congruence for $G(X)$]\label{prop:mod_succ_p_diff}
+Let $p$ be an odd prime. In $\F_p[[X]]$, one has
+\begin{equation}\label{eq:AM9_succ_p}
+X G'(X)
+\;\equiv\;
+\bigl(w_p X - \gamma(X) + w_p X^p\bigr)\, G(X)
+\pmod{X^{p + 1}}.
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Set $F(X) := w_p X + \rho(X)$ and $E(X) := \explt(F(X)) \in \F_p[X]$.
+By Theorem~\ref{thm:main1}, $X^p \mid (G(X) - E(X))$, and hence $X^{p+1} \mid X(G'(X) - E'(X))$ because $p\,[X^p](G - E) = 0$ in $\F_p$.
+Next, Property~(T2), Wilson's theorem $(p - 1)! = -1$ in $\F_p$, and $X F'(X) = w_p X - \gamma(X)$ give the exact polynomial identity
+\[
+X E'(X)
+\;=\;
+\bigl(w_p X - \gamma(X)\bigr) E(X)
+\;+\;
+\bigl(w_p X - \gamma(X)\bigr) F(X)^{p - 1}.
+\]
+Because $X^2 \mid \rho(X)$ and $X^2 \mid \gamma(X)$, we have $F(X) = X(w_p + X R_{\rho}(X))$, so $F(X)^{p-1} \equiv w_p^{p-1} X^{p-1} \pmod{X^p}$ and $w_p X - \gamma(X) \equiv w_p X \pmod{X^2}$.
+Multiplying these two congruences and applying Fermat's little theorem $w_p^p = w_p$ in $\F_p$ gives
+\[
+\bigl(w_p X - \gamma(X)\bigr) F(X)^{p - 1}
+\;\equiv\;
+(w_p X)\bigl(w_p^{p - 1} X^{p - 1}\bigr)
+\;=\;
+w_p X^p
+\;\equiv\;
+w_p X^p E(X)
+\pmod{X^{p + 1}},
+\]
+since $E(0) = 1$ implies $X \mid (E(X) - 1)$.
+Thus $X E'(X) \equiv (w_p X - \gamma(X) + w_p X^p) E(X) \pmod{X^{p+1}}$.
+Finally, since $X \mid (w_p X - \gamma(X) + w_p X^p)$ and $X^p \mid (E(X) - G(X))$, their product is divisible by $X^{p+1}$, yielding~\eqref{eq:AM9_succ_p}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:full_prop12_barrier}]
+For~(a), substitute~\eqref{eq:Ep_recon} into Proposition~\ref{prop:ap_parity}(b) ($\E_p(X)\E_p(-X) = 1$), using $H(-X) = H(X)$ and Lemma~\ref{lem:frobenius_Ep_ode}(a) together with Proposition~\ref{prop:Ep_recon_norm}(c):
+\[
+1
+\;=\;
+\E_p(X)\E_p(-X)
+\;=\;
+G(X)^p G(-X)^p H(X)^p \bigl(H(X)^p B_p(X) B_p(-X)\bigr)
+\;=\;
+\bigl(G(X) G(-X) H(X)\bigr)^p.
+\]
+By injectivity of $S \mapsto S^p$ (Lemma~\ref{lem:frobenius_Ep_ode}(a)), $G(Y) G(-Y) H(Y) = 1$ in $\F_p[[Y]]$.
+Raising to the $p$-th power and multiplying by $X^p$ via $X^p H(X)^p = T(X)$ yields~\eqref{eq:AM4}.
+
+For~(b), every prime power $p^i$ with $i \ge 2$ satisfies $p^i - 1 \ge p^2 - 1$, so $H(Y) \equiv 1 + Y^{p-1} \pmod{Y^{p^2 - 1}}$.
+By Part~(a), $G(Y) G(-Y) (1 + Y^{p-1}) \equiv 1 \pmod{Y^{p^2 - 1}}$.
+Multiplying by $\sum_{j=0}^{p} (-Y^{p-1})^j$ and noting $(1 + Y^{p-1}) \sum_{j=0}^{p} (-Y^{p-1})^j = 1 - (-Y^{p-1})^{p+1}$ with $(p - 1)(p + 1) = p^2 - 1$ gives $G(Y)G(-Y) \equiv \sum_{j=0}^{p} (-1)^j Y^{j(p-1)} \pmod{Y^{p^2 - 1}}$; comparing coefficients of $Y^k$ for $0 \le k < p^2 - 1$ proves~(b).
+
+For~(c), $G(0) = a_0 = 1 \ne 0$, so $G(X)$ is invertible in $\F_p[[X]]$; multiplying~\eqref{eq:AM9_succ_p} by $G(X)^{-1}$ gives $X G'(X) G(X)^{-1} \equiv w_p X - \gamma(X) + w_p X^p \pmod{X^{p+1}}$.
+Since $\deg(w_p X - \gamma(X)) \le p - 1$, extracting $[X^p]$ yields $w_p$.
+
+For~(d) and~(e), multiply~\eqref{eq:AM9_succ_p} by $G(-X)$.
+Since $X \mid (w_p X - \gamma(X) + w_p X^p)$ and $X^p \mid (G(X)G(-X) - (1 - X^{p-1}))$ (Corollary~\ref{cor:equiv_congs}(a)), we obtain modulo $X^{p+1}$:
+\begin{align*}
+X G'(X) G(-X)
+&\;\equiv\;
+\bigl(w_p X - \gamma(X) + w_p X^p\bigr)\bigl(1 - X^{p - 1}\bigr)\\
+&\;=\;
+\bigl(w_p X - \gamma(X)\bigr) + w_p X^p - w_p X^p + \gamma(X) X^{p - 1} - w_p X^{2p - 1}\\
+&\;\equiv\;
+w_p X - \gamma(X)
+\pmod{X^{p + 1}},
+\end{align*}
+because $w_p X^p - w_p X^p = 0$, $X^2 \mid \gamma(X)$ implies $X^{p+1} \mid \gamma(X) X^{p-1}$, and $2p - 1 \ge p + 2 > p + 1$ for $p \ge 3$.
+Extracting $[X^p]$ from~(d) immediately gives $\sum_{r=0}^{p} (-1)^r r\, a_{r p}\, a_{(p-r)p} = [X^p](w_p X - \gamma(X)) = 0$.
+\end{proof}
+
+\subsection{An open second-window conjecture modulo \texorpdfstring{$X^{2p}$}{X\^\{2p\}}}
+Although the individual coefficient $a_{p^2}$ depends on sub-modulo-$p^3$ factorial arithmetic beyond $w_p$, differentiating $G(X) = G_0(X) + X^p G_1(X) + \cdots$ annihilates $a_{p^2} X^p$ throughout the entire second window $p \le k < 2p$.
+Exact arbitrary-precision computations up to $n = 2p^2$ across $p \in \{3, 5, 7, 11, 13\}$ reveal that Proposition~\ref{prop:mod_succ_p_diff} extends cleanly all the way modulo $X^{2p}$:
+
+\begin{conjecture}[Second-Window Logarithmic Derivative Conjecture]\label{conj:second_window}
+For every odd prime $p$, one has in $\F_p[[X]]$:
+\begin{equation}\label{eq:second_window}
+X\,\frac{G'(X)}{G(X)}
+\;\equiv\;
+w_p\,(X + X^p) \;-\; \gamma(X) \;-\; X^p \gamma'(X) \;+\; X^{2p - 1}
+\pmod{X^{2p}}.
+\end{equation}
+\end{conjecture}
+
+Notice that truncating~\eqref{eq:second_window} modulo $X^{p+1}$ recovers Proposition~\ref{prop:mod_succ_p_diff} and Theorem~\ref{thm:full_prop12_barrier}(c) (since $X^2 \mid \gamma(X)$ implies $X \mid \gamma'(X)$, so $X^{p+1} \mid X^p \gamma'(X)$ and $2p - 1 \ge p + 2$).
+
+\section{Nielsen's Amended Congruence and Divided-Bernoulli Cyclotomic Sums}\label{sec:bernoulli_sums}
+
+In~\cite[Sections~4--5]{AviMat24}, Avitabile and Mattarei deduced their functional equation~\eqref{eq:feq_gamma_cor} from Nielsen's amended congruence~\cite{Nielsen,Fouche'} and Lehmer's congruence~\cite{lehmer:bernoulli}, and then evaluated divided-Bernoulli sums by substituting complex $6$-th and $8$-th roots of unity into $\gamma(X)$ over cyclotomic extensions of $\Q$.
+Here we reverse that logical direction and eliminate algebraic number fields altogether: starting from our elementary Kummer-free Corollary~\ref{cor:feq_gamma}, we prove Theorem~\ref{thm:nielsen_roots}(a)--(e) purely via polynomial divisibility by $\Phi_6(X) = X^2 - X + 1$ and $\Phi_4(X) = X^2 + 1$ in $\Z[X]$ and $\F_p[X]$.
+
+\begin{prop}[Granville Quotient Polynomial and Symmetrized Functional Equation]\label{prop:granville_parity}
+Let $p$ be an odd prime, and define $Q_p(X) := \sum_{k=1}^{p-1} (-1)^{k-1} \frac{\binom{p}{k}}{p} X^k \in \Z[X]$.
+\begin{enumerate}
+\item[(a)] In $\Z[X]$, one has the exact factorization $1 - X^p - (1 - X)^p = p\, Q_p(X)$.
+\item[(b)] Reducing $Q_p(X)$ modulo $p$ yields $Q_p(X) \bmod p = \pounds_1(X)$ in $\F_p[X]$~\cite{MatTau:polylog,AviMat24}.
+\item[(c)] For every integer $x \in \Z$, $p \mid (1 - x^p - (1 - x)^p)$ and $\frac{1 - x^p - (1 - x)^p}{p} \equiv \pounds_1(x \bmod p) \pmod{p}$.
+\item[(d)] In $\F_p[X]$, $\gamma(X) + \gamma(-X) = -X^{p-1}$, and hence Equation~\eqref{eq:symm_feq} holds.
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+Since $p$ is odd, expanding $(1 - X)^p = 1 - X^p + \sum_{k=1}^{p-1} (-1)^k \binom{p}{k} X^k$ and using $p \mid \binom{p}{k}$ for $1 \le k \le p - 1$ gives~(a).
+Since $\frac{1}{p}\binom{p}{k} \equiv \frac{(-1)^{k-1}}{k} \pmod{p}$ and $(-1)^{k-1}(-1)^{k-1} = 1$, reducing~(a) modulo $p$ gives~(b), and evaluating~(a) and~(b) at $x \in \Z$ gives~(c).
+For~(d), in $\gamma(X) = -\sum_{k=2}^{p-1} (B_{p-k}/k) X^k$, odd powers cancel in $\gamma(X) + \gamma(-X)$, even powers $2 \le k \le p - 3$ vanish by $B_{p-k} = 0$, and $k = p - 1$ contributes $-2 \cdot \frac{B_1}{p - 1} X^{p-1} = -2 \cdot \frac{-1/2}{-1} X^{p-1} = -X^{p-1}$.
+Substituting $X \mapsto X - 1$ into $\gamma(X) + \gamma(-X) = -X^{p-1}$ gives $\gamma(X - 1) + \gamma(1 - X) = -(1 - X)^{p-1}$, and subtracting~\eqref{eq:feq_gamma_cor} yields~\eqref{eq:symm_feq}.
+\end{proof}
+
+To establish Nielsen's amended congruence across \emph{all} integers $x \in \Z$ (including negative integers and multiples of $p$), we record the exact Euclidean floor step modulo $p$.
+
+\begin{lemma}[Euclidean Floor Characterization and Step Relation]\label{lem:floor_step}
+Let $p$ be a prime and let $x \in \Z$, where $x / p$ denotes Euclidean integer division ($p\,(x / p) + (x \bmod p) = x$ with $0 \le (x \bmod p) < p$).
+\begin{enumerate}
+\item[(a)] In $\Q$, one has $(x / p : \Q) \le \frac{x}{p} < (x / p : \Q) + 1$, so $x / p = \lfloor x / p \rfloor$ for all $x \in \Z$.
+\item[(b)] In $\F_p$, one has $(x / p) - ((x - 1) / p) \equiv 1 - x^{p - 1} \pmod{p}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Dividing $p\,(x / p) + (x \bmod p) = x$ by $p > 0$ in $\Q$ and using $0 \le (x \bmod p) < p$ gives~(a).
+For~(b), write $x - 1 = p q + r$ with $q = (x - 1)/p$ and $0 \le r < p$.
+If $r = p - 1$, then $x = (q + 1)p$, so $x / p - (x - 1)/p = 1$ while $x \equiv 0 \pmod{p}$ gives $1 - x^{p-1} \equiv 1 \pmod{p}$ (as $p - 1 \ge 1$).
+If $0 \le r < p - 1$, then $x = p q + (r + 1)$ with $1 \le r + 1 < p$, so $x / p = q$ and $p \nmid x$, giving $0 \equiv 1 - x^{p-1} \pmod{p}$ by Fermat's little theorem.
+\end{proof}
+
+The key input for Parts~(c)--(e) of Theorem~\ref{thm:nielsen_roots} is a completely elementary monic-quadratic cancellation principle: if $M(X) = X^2 + a X + b \in \Z[X]$ divides $p F(X)$ in $\Z[X]$, then reducing modulo $p$ in the domain $\F_p[X]$ (where $M \bmod p$ is monic of degree $2$, hence nonzero) shows $p \mid F$ coefficientwise in $\Z[X]$, so $M(X) \mid F(X)$ in $\Z[X]$; and if $M(X) \mid c$ for a constant $c \in R$ over any commutative ring $R$, comparing leading degrees forces $c = 0$.
+
+\begin{lemma}[Fermat-Quotient Evaluation and Cyclotomic Divisibility of $\pounds_1(X)$]\label{lem:fermat_cyclotomic_mod}
+Let $p$ be an odd prime.
+\begin{enumerate}
+\item[(a)] In $\F_p$, one has $\pounds_1(2^{-1}) = q_p(2)$.
+\item[(b)] If $p > 3$, then in $\F_p[X]$, $\Phi_6(X) := X^2 - X + 1$ divides both $\pounds_1(X)$ and $\pounds_1(1 - X)$.
+\item[(c)] One has $2^{(p - 1)/2} = (-1)^{(p^2 - 1)/8}$ in $\F_p$, and $\Phi_4(X) := X^2 + 1$ divides $\pounds_1(X) + \pounds_1(-X) + q_p(2)$ in $\F_p[X]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), evaluating Proposition~\ref{prop:granville_parity}(a) at $X = 1/2 \in \Q$ and multiplying by $2^p$ gives $2^p - 2 = 2(2^{p-1} - 1) = 2 p\, q_p(2) = 2^p p\, Q_p(1/2)$, so $Q_p(1/2) = 2 q_p(2) / 2^p \in \Zp$; applying $\mathrm{toZMod}_p$ via Proposition~\ref{prop:granville_parity}(b) and $2^p \equiv 2 \pmod{p}$ gives $\pounds_1(2^{-1}) = q_p(2)$.
+
+For~(b), in $\Z[X]$ one has $1 - X \equiv -X^2 \pmod{\Phi_6(X)}$, $X^3 \equiv -1 \pmod{\Phi_6(X)}$, and $X^6 \equiv 1 \pmod{\Phi_6(X)}$.
+Since $p > 3$ is prime, $p \equiv 1$ or $5 \pmod{6}$; in either case, $\{X^p \bmod \Phi_6,\, (-X^2)^p \bmod \Phi_6\} = \{X,\, 1 - X\}$, so $\Phi_6(X) \mid (1 - X^p - (1 - X)^p) = p\, Q_p(X)$ in $\Z[X]$.
+Cancelling $p$ gives $\Phi_6(X) \mid Q_p(X)$ in $\Z[X]$, and reducing modulo $p$ gives $\Phi_6(X) \mid \pounds_1(X)$; since $\Phi_6(1 - X) = \Phi_6(X)$, substituting $X \mapsto 1 - X$ gives $\Phi_6(X) \mid \pounds_1(1 - X)$.
+
+For~(c), observe first by strong induction on $m \ge 0$ (using $(1 \pm X)^4 = (1 \pm 2X + X^2)^2 \equiv (\pm 2X)^2 = 4 X^2 \equiv -4 \pmod{\Phi_4(X)}$ in $\Z[X]$) that for every $m \ge 0$,
+\begin{equation}\label{eq:phi4_odd_binom}
+(1 - X)^{2m + 1} + (1 + X)^{2m + 1}
+\;\equiv\;
+(-1)^{((2m + 1)^2 - 1)/8}\, 2^{m + 1}
+\pmod{X^2 + 1}
+\quad \text{in } \Z[X].
+\end{equation}
+Summing Proposition~\ref{prop:granville_parity}(a) at $X$ and $-X$ gives
+\[
+p\,\bigl(Q_p(X) + Q_p(-X) + q_p(2)\bigr)
+\;=\;
+2 + p\, q_p(2) - \bigl((1 - X)^p + (1 + X)^p\bigr)
+\quad \text{in } \Z[X].
+\]
+Set $\varepsilon := (-1)^{(p^2 - 1)/8} \in \{\pm 1\}$ and $M := 2^{(p-1)/2} - \varepsilon \in \Z$.
+Applying~\eqref{eq:phi4_odd_binom} at $2m + 1 = p$ and using $2 + p\, q_p(2) - \varepsilon\, 2^{(p+1)/2} = 1 + 2^{p-1} - 2 \varepsilon\, 2^{(p-1)/2} = M^2$ shows that $\Phi_4(X)$ divides $p\,(Q_p(X) + Q_p(-X) + q_p(2)) - M^2$ in $\Z[X]$!
+Reducing modulo $p$ shows $\Phi_4(X) \mid (-M^2)$ in $\F_p[X]$, forcing $M^2 \equiv 0 \pmod{p}$ and hence $2^{(p-1)/2} \equiv \varepsilon \pmod{p}$!
+Therefore $p \mid M$ in $\Z$, so $p^2 \mid M^2$; cancelling $p$ in $\Z[X]$ gives $\Phi_4(X) \mid (Q_p(X) + Q_p(-X) + q_p(2) - p(M/p)^2)$, and reducing modulo $p$ yields $\Phi_4(X) \mid (\pounds_1(X) + \pounds_1(-X) + q_p(2))$ in $\F_p[X]$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nielsen_roots}]
+Part~(a) was proved in Proposition~\ref{prop:granville_parity}(d).
+
+For~(b), note $x(x^{p-1} - 1) = x^p - x$ is divisible by $p$ for every $x \in \Z$ by Fermat's little theorem.
+For $x \in \Z$, define in $\F_p$:
+\[
+D(x)
+\;:=\;
+\gamma(x \bmod p)
+- \left(\left(\frac{x^p - x}{p} \bmod p\right) + w_p\,(x \bmod p) + \bigl(\lfloor x / p \rfloor \bmod p\bigr)\right).
+\]
+Clearly $D(0) = 0$.
+For any $x \in \Z$, $(x^p - x) - ((x - 1)^p - (x - 1)) = -(1 - x^p - (1 - x)^p)$ since $p$ is odd; dividing by $p$ and applying Proposition~\ref{prop:granville_parity}(c), Lemma~\ref{lem:floor_step}(a)--(b), and Corollary~\ref{cor:feq_gamma}(a) at $X = (x \bmod p)$ shows $D(x) - D(x - 1) = 0$.
+Bidirectional induction from $x = 0$ proves $D(x) = 0$ for all $x \in \Z$.
+
+For~(c), evaluate~\eqref{eq:symm_feq} at $X = 2^{-1} \in \F_p$: using $(2^{-1})^{p-1} = 1$, Lemma~\ref{lem:fermat_cyclotomic_mod}(a), and $2\,\gamma(2^{-1}) = \sum_{n=1}^{p-2} (B_n/n) \cdot 2 \cdot 2^{-(p-n)} = \sum_{n=1}^{p-2} 2^n B_n/n$ (as $2^p = 2$ in $\F_p$) gives $\sum_{n=1}^{p-2} 2^n B_n/n = -q_p(2) - 1 - 1 + w_p + 1 = -q_p(2) + w_p - 1$.
+
+For~(d), work in $\F_p[X]$ modulo $\Phi_6(X) = X^2 - X + 1$ for $p > 3$, and set $S_6(X) := \sum_{j=0}^{5} (-1)^j \gamma(X^j)$.
+Using $X^2 \equiv X - 1$, $X^3 \equiv -1$, $X^4 \equiv -X = (1 - X) - 1$, and $X^5 \equiv 1 - X \pmod{\Phi_6(X)}$, together with $\gamma(1) = w_p$, $\gamma(-1) = -w_p - 1$ (from~\eqref{eq:feq_gamma_cor} at $X = 0$), Corollary~\ref{cor:feq_gamma}(a) at $X$ and $1 - X$, and Lemma~\ref{lem:fermat_cyclotomic_mod}(b), we obtain
+\[
+S_6(X)
+\;\equiv\;
+X^{p - 1} + (1 - X)^{p - 1} - 1
+\;\equiv\;
+\begin{cases}
+1 & \text{if } p \equiv 1 \pmod{3},\\
+-2 & \text{if } p \equiv 2 \pmod{3}
+\end{cases}
+\pmod{\Phi_6(X)}.
+\]
+On the other hand, direct verification for $r \in \{0, 1, 2, 3, 4, 5\}$ shows that $\sum_{j=0}^{5} (-1)^j X^{n j} \equiv 6\,\delta_{n \bmod 6,\, 3} \pmod{\Phi_6(X)}$ for every $n \ge 0$.
+Expanding $\gamma(X^j) = -\sum_{n=2}^{p-1} (B_{p-n}/n) X^{n j}$ in $S_6(X)$ filters out the indices $n = 6m + 3$ ($0 \le m \le \lfloor(p-5)/6\rfloor$), where $-\frac{6}{6m + 3} = -\frac{2}{2m + 1}$, yielding
+\[
+S_6(X)
+\;\equiv\;
+-2 \sum_{m=0}^{\lfloor(p - 5)/6\rfloor} \frac{B_{p - 6m - 3}}{2m + 1}
+\pmod{\Phi_6(X)}.
+\]
+Since $\Phi_6(X)$ divides the difference of these two constants in $\F_p[X]$, they are equal; dividing by $-2 \ne 0$ gives~\eqref{eq:cor7_sixth}.
+
+For~(e), work in $\F_p[X]$ modulo $\Phi_4(X) = X^2 + 1$ for $p > 3$, and set $\varepsilon_4 := (-1)^{(p-1)/2} \in \F_p$.
+Summing~\eqref{eq:symm_feq} at $X$ and $-X$ and subtracting $\gamma(X) + \gamma(-X) = -X^{p-1}$ gives
+\begin{align*}
+\gamma(1 - X) + \gamma(1 + X)
+&\;=\;
+-\bigl(\pounds_1(X) + \pounds_1(-X)\bigr) - X^{p - 1}\\
+&\qquad -\;
+\bigl((1 - X)^{p - 1} + (1 + X)^{p - 1}\bigr) + 2 w_p + 2.
+\end{align*}
+Modulo $\Phi_4(X)$, we have $X^{p-1} = (X^2)^{(p-1)/2} \equiv \varepsilon_4$, while $(1 \mp X)^{p-1} \equiv (\mp 2 X)^{(p-1)/2}$ and Lemma~\ref{lem:fermat_cyclotomic_mod}(c) give $(1 - X)^{p-1} + (1 + X)^{p-1} \equiv 1 + \varepsilon_4 \pmod{\Phi_4(X)}$ (vanishing when $(p-1)/2$ is odd, where $1 + \varepsilon_4 = 0$, and equaling $2 \cdot (2^{(p-1)/2})^2 = 2 = 1 + \varepsilon_4$ when $(p-1)/2 = 2q$ is even, since $(-1)^q = (-1)^{(p^2-1)/8} = 2^{(p-1)/2}$!).
+Combining with Lemma~\ref{lem:fermat_cyclotomic_mod}(c) yields $\gamma(1 - X) + \gamma(1 + X) \equiv q_p(2) + 2 w_p + 1 - 2 \varepsilon_4 \pmod{\Phi_4(X)}$.
+Meanwhile, expanding $\gamma(1 - X) + \gamma(1 + X) = -\sum_{n=2}^{p-1} \frac{B_{p-n}}{n}((1 - X)^n + (1 + X)^n)$, using $B_{p-2} = 0$, separating the top index $n = p - 1$ (which contributes $-\frac{B_1}{p-1}(1 + \varepsilon_4) = -\frac{1}{2}(1 + \varepsilon_4)$), and applying~\eqref{eq:phi4_odd_binom} to all odd indices $3 \le n \le p - 2$ (even $n \le p - 3$ vanish by $B_{p-n} = 0$) equates $S_8 - \frac{1}{2}(1 + \varepsilon_4) = q_p(2) + 2 w_p + 1 - 2 \varepsilon_4$ in $\F_p$, where $S_8$ is the left-hand side of~\eqref{eq:cor8_eighth}.
+Adding $\frac{1}{2}(1 + \varepsilon_4)$ gives $1 - 2\varepsilon_4 + \frac{1 + \varepsilon_4}{2} = \frac{3(1 - \varepsilon_4)}{2}$, proving~\eqref{eq:cor8_eighth}.
 \end{proof}
 
 \section{Exact Arbitrary-Precision Computational Verification}\label{sec:rust}
 
-As an independent computational cross-check of all algebraic identities, we implemented a standalone, dependency-free 937-line Rust verification suite (\texttt{scripts/verify\ub artin\ub hasse.rs}, compiled with \texttt{rustc --edition 2021 -O -D warnings}) built over custom arbitrary-precision types \texttt{BigUint}, \texttt{BigInt}, and reduced-fraction \texttt{BigRat}.
-For every odd prime $p \in \{3, 5, 7, 11, 13, 17, 19\}$ and all degrees up to $n = (p - 1)p$ (reaching $n = 342$ at $p = 19$), the suite verifies in exact rational and modular arithmetic:
+As an independent computational cross-check of all algebraic identities---and to explore the second window $p \le k < 2p$ motivating Conjecture~\ref{conj:second_window}---we implemented a standalone, dependency-free 1,318-line Rust verification suite (\texttt{scripts/verify\ub artin\ub hasse.rs}, compiled with \texttt{rustc --edition 2021 -O -D warnings}) built over custom arbitrary-precision types \texttt{BigUint}, \texttt{BigInt}, and reduced-fraction \texttt{BigRat}.
+For every odd prime $p \in \{3, 5, 7, 11, 13, 17, 19\}$ (reaching degree $n = (p^2 - 1)p = 336$ for $p = 7$, $n = 2p^2 = 338$ for $p = 13$, and $n = p^2 = 361$ for $p = 19$), the suite verifies in exact rational and modular arithmetic:
 \begin{enumerate}
 \item exact equality of the rational coefficients $u_n$ computed via the Kanesaka--Sekiguchi recursion~\eqref{eq:KS_rec} and the combinatorial sum~\eqref{eq:comb_u}, together with $p \nmid \mathrm{den}(u_n)$;
 \item the exact integer telescoping identity~\eqref{eq:telescoping} for $P(T) = \prod_{t=1}^{p-1}(T + t) \in \Z[T]$ and the sub-modulo-$p^2$ Bernoulli formula~\eqref{eq:b_bernoulli} for $1 \le u \le p - 2$;
-\item Emma Lehmer's congruence~\eqref{eq:lehmer_cor}, Avitabile and Mattarei's functional equation~\eqref{eq:feq_gamma_cor}, and the polynomial identity~\eqref{eq:pound1_shift};
-\item Theorem~\ref{thm:main1}, Theorem~\ref{thm:main2} for all $1 < k < p$, Corollary~\ref{cor:equiv_congs}(a)--(e), and all eight closed-form formulas $a_{2p}, \dots, a_{9p}$ of Corollary~\ref{cor:explicit_akp}.
+\item Emma Lehmer's congruence~\eqref{eq:lehmer_cor}, Avitabile and Mattarei's functional equation~\eqref{eq:feq_gamma_cor}, the symmetrized functional equation~\eqref{eq:symm_feq}, and the polynomial identity~\eqref{eq:pound1_shift};
+\item Theorem~\ref{thm:main1}, Theorem~\ref{thm:main2} for all $1 < k < p$, Corollary~\ref{cor:equiv_congs}(a)--(e), the universal odd-partition closed form~\eqref{eq:odd_partition_sum} for all $0 \le k < p$, and all ten closed-form formulas $a_{2p}, \dots, a_{11p}$ of Corollary~\ref{cor:explicit_akp};
+\item Theorem~\ref{thm:full_prop12_barrier}(a)--(e) (including the boundary identities $[X^p](X G'(X)/G(X)) = w_p$ and $\sum_{r=0}^{p} (-1)^r r\, a_{r p}\, a_{(p-r)p} = 0$), Conjecture~\ref{conj:second_window} modulo $X^{2p}$ for $p \in \{3, 5, 7, 11, 13\}$, and Theorem~\ref{thm:nielsen_roots}(b)--(e) (including Nielsen's congruence across all $x \in [-3p, 3p]$ and the Fermat-quotient, sixth-root, and eighth-root divided-Bernoulli sums).
 \end{enumerate}
 
 Table~\ref{tab:values} records the exact modulo-$p$ Wilson quotients $w_p \bmod p$ and subsequence vectors $(a_0, a_p, a_{2p}, \dots, a_{(p-1)p}) \in \F_p^p$ verified across all seven primes.
@@ -1209,7 +1732,7 @@ $19$ & $342$ & $2$ & (1, 17, 2, 16, 4, 17, 10, 16, 3, 0, 3, 9, 15, 17, 14, 11, 5
 
 \section{Unconditional Lean~4 Formalization and Axiom Audit}\label{sec:lean}
 
-Every mathematical result in Sections~\ref{sec:intro}--\ref{sec:conjecture3} has been completely formalized in the Lean~4 theorem prover (toolchain \texttt{leanprover/lean4:v4.37.1}) atop Mathlib4 (\texttt{v4.37.1}), forming the 7-file, 7,245-line library \texttt{ArtinHasseBernoulli} summarized in Table~\ref{tab:lean_files}.
+Every proved mathematical result in Sections~\ref{sec:intro}--\ref{sec:bernoulli_sums} (every numbered Theorem, Proposition, Lemma, and Corollary; Conjecture~\ref{conj:second_window} is explicitly marked as an open conjecture) has been completely formalized in the Lean~4 theorem prover (toolchain \texttt{leanprover/lean4:v4.37.1}) atop Mathlib4 (\texttt{v4.37.1}), forming the 10-file, 11,714-line library \texttt{ArtinHasseBernoulli} summarized in Table~\ref{tab:lean_files}.
 
 \begin{table}[htbp]
 \centering
@@ -1223,13 +1746,16 @@ File Path & Lines & Role in Formalization \\
 \texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak PowerSeriesAH.lean} & 1151 & Genuine $\AH_p(X)$, Eqs.~\eqref{eq:KS_rec}--\eqref{eq:DD_id}, $\forall n,\, u_n \in \Zp$ \\
 \texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak RisingBlockPoly.lean} & 1299 & $P(T) \bmod p^2$, Kummer-free $\overline{b}_u$, Lehmer, Eq.~\eqref{eq:feq_gamma_cor} \\
 \texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak FiniteDiffFiltration.lean} & 2504 & $\Delta^r$, $\mathrm{HasExcess}$, Fermat shift, Theorem~\ref{thm:main1} \\
-\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak Conjecture3.lean} & 1641 & Theorem~\ref{thm:main2}, Corollaries~\ref{cor:equiv_congs}--\ref{cor:explicit_akp} ($a_{2p}\dots a_{9p}$) \\
-\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak AxiomAudit.lean} & 220 & 50 compile-time \texttt{\#guard\ub msgs in \#print axioms} audits \\
-\texttt{lean/\allowbreak ArtinHasseBernoulli.lean} & 12 & Root umbrella module importing all 6 submodules \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak Conjecture3.lean} & 1641 & Theorem~\ref{thm:main2}, Corollaries~\ref{cor:equiv_congs} \&~\ref{cor:explicit_akp} ($a_{2p}\dots a_{9p}$) \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak SubsequenceBarrier.lean} & 1826 & Full Props.~1 \&~2, $\E_p$ reconstruction, $X^p$ barrier (Thm.~\ref{thm:full_prop12_barrier}) \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak BernoulliRootsSums.lean} & 1733 & Granville poly., Nielsen $\forall x \in \Z$, cyclotomic sums (Thm.~\ref{thm:nielsen_roots}) \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak PartitionClosedForms.lean} & 760 & Odd-partition closed form (Thm.~\ref{thm:odd_partition}), $a_{10p}$, $a_{11p}$ \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli/\allowbreak AxiomAudit.lean} & 367 & 84 compile-time \texttt{\#guard\ub msgs in \#print axioms} audits \\
+\texttt{lean/\allowbreak ArtinHasseBernoulli.lean} & 15 & Root umbrella module importing all 9 submodules \\
 \midrule
-\textbf{Lean~4 Library Total (7 files)} & \textbf{7245} & \texttt{lake build}: 0 errors, 0 warnings, 0 unproved assumptions \\
+\textbf{Lean~4 Library Total (10 files)} & \textbf{11714} & \texttt{lake build}: 0 errors, 0 warnings, 0 unproved assumptions \\
 \midrule
-\texttt{scripts/\allowbreak verify\ub artin\ub hasse.rs} & 937 & Dependency-free exact \texttt{BigRat} suite ($p \in \{3,\dots,19\}$) \\
+\texttt{scripts/\allowbreak verify\ub artin\ub hasse.rs} & 1318 & Dependency-free exact \texttt{BigRat} suite ($p \in \{3,\dots,19\}$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1237,13 +1763,13 @@ File Path & Lines & Role in Formalization \\
 Three methodological safeguards guarantee the fidelity of the formalization:
 \begin{enumerate}
 \item \emph{Genuine definitions without shortcuts:} The rational Artin--Hasse series is defined directly via Mathlib's formal power series exponential substitution \texttt{(PowerSeries.exp $\Q$).subst (artinHasseLog p)}, its coefficients \texttt{u p n : $\Q$} are proved unconditionally $p$-integral for \emph{all} $n \in \N$ via the Dieudonn\'e--Dwork identity, \texttt{a p n : ZMod p} is defined as the genuine modulo-$p$ image \texttt{toZMod p $\langle$u p n, u\ub mem\ub zLocal p n$\rangle$}, and all Bernoulli statements use Mathlib's genuine \texttt{bernoulli} satisfying \texttt{bernoulli 1 = -(1 / 2 : $\Q$)}.
-\item \emph{Universally quantified odd primes:} All main theorems are proved universally for every prime \texttt{p : $\N$} carrying \texttt{[Fact p.Prime]} and \texttt{(hp2 : p $\ne$ 2)} (or explicit lower bounds such as \texttt{3 < p}, \texttt{5 < p}, \texttt{7 < p}, \texttt{9 < p} in Corollary~\ref{cor:explicit_akp}).
-\item \emph{Compile-time axiom audit:} The module \texttt{AxiomAudit.lean} executes \texttt{\#guard\ub msgs in \#print axioms} on all 50 theorems, propositions, lemmas, and corollaries listed in Table~\ref{tab:correspondence}, verifying during \texttt{lake build} that every single declaration depends exclusively on Lean~4's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\item \emph{Universally quantified odd primes:} All main theorems are proved universally for every prime \texttt{p : $\N$} carrying \texttt{[Fact p.Prime]} and \texttt{(hp2 : p $\ne$ 2)} (or explicit lower bounds such as \texttt{3 < p}, \texttt{5 < p}, \texttt{7 < p}, \texttt{9 < p}, \texttt{11 < p} in Corollary~\ref{cor:explicit_akp} and Theorem~\ref{thm:nielsen_roots}(d)--(e)).
+\item \emph{Compile-time axiom audit:} The module \texttt{AxiomAudit.lean} executes \texttt{\#guard\ub msgs in \#print axioms} on all 84 theorems, propositions, lemmas, and corollaries listed in Table~\ref{tab:correspondence}, verifying during \texttt{lake build} that every single declaration depends exclusively on Lean~4's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 \end{enumerate}
 
 {\footnotesize
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}@{}}
-\caption{Complete 1-to-1 correspondence between the mathematical results in this paper and the 50 audited declarations in the Lean~4 library \texttt{ArtinHasseBernoulli}.}\label{tab:correspondence}\\
+\caption{Complete 1-to-1 correspondence between the mathematical results in this paper and the 84 audited declarations in the Lean~4 library \texttt{ArtinHasseBernoulli}.}\label{tab:correspondence}\\
 \toprule
 Paper Result & Lean~4 Declaration (\texttt{ArtinHasseBernoulli.*}) & Module (\texttt{.lean}) \\
 \midrule
@@ -1267,6 +1793,9 @@ Corollary~\ref{cor:equiv_congs}(b) (Eq.~\eqref{eq:AM9}) & \texttt{eq\ub conj\ub 
 Corollary~\ref{cor:equiv_congs}(c) (Eq.~\eqref{eq:AM8}) & \texttt{eq\ub conj\ub gamma\ub A} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:equiv_congs}(d) (Eq.~\eqref{eq:AM12}) & \texttt{eq\ub conj\ub G\ub D} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:equiv_congs}(e) (Eq.~\eqref{eq:AM10}) & \texttt{eq\ub conj\ub G\ub C} & \texttt{Conjecture3} \\
+Theorem~\ref{thm:odd_partition}(a) & \texttt{a\ub mul\ub prime\ub eq\ub coeff\ub truncExp\ub odd} & \texttt{PartitionClosedForms} \\
+Theorem~\ref{thm:odd_partition}(b) & \texttt{a\ub mul\ub prime\ub eq\ub odd\ub partition\ub sum} & \texttt{PartitionClosedForms} \\
+Theorem~\ref{thm:odd_partition}(c) & \texttt{a\ub pow\ub div\ub factorial\ub eq\ub conv\ub sum} & \texttt{PartitionClosedForms} \\
 Corollary~\ref{cor:explicit_akp} ($a_{2p}$) & \texttt{a\ub two\ub p} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:explicit_akp} ($a_{3p}$) & \texttt{a\ub three\ub p} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:explicit_akp} ($a_{4p}$) & \texttt{a\ub four\ub p} & \texttt{Conjecture3} \\
@@ -1275,6 +1804,19 @@ Corollary~\ref{cor:explicit_akp} ($a_{6p}$) & \texttt{a\ub six\ub p} & \texttt{C
 Corollary~\ref{cor:explicit_akp} ($a_{7p}$) & \texttt{a\ub seven\ub p} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:explicit_akp} ($a_{8p}$) & \texttt{a\ub eight\ub p} & \texttt{Conjecture3} \\
 Corollary~\ref{cor:explicit_akp} ($a_{9p}$) & \texttt{a\ub nine\ub p} & \texttt{Conjecture3} \\
+Corollary~\ref{cor:explicit_akp} ($a_{10p}$) & \texttt{a\ub ten\ub p} & \texttt{PartitionClosedForms} \\
+Corollary~\ref{cor:explicit_akp} ($a_{11p}$) & \texttt{a\ub eleven\ub p} & \texttt{PartitionClosedForms} \\
+Theorem~\ref{thm:full_prop12_barrier}(a) (norm) & \texttt{G\ub mul\ub G\ub neg\ub mul\ub powerSum\ub eq\ub one} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:full_prop12_barrier}(a) (Eq.~\eqref{eq:AM4}) & \texttt{avitabile\ub mattarei\ub proposition\ub 1} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:full_prop12_barrier}(b) & \texttt{avitabile\ub mattarei\ub proposition\ub 2\ub full} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:full_prop12_barrier}(c) & \texttt{logDeriv\ub G\ub coeff\ub p\ub eq\ub wilson} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:full_prop12_barrier}(d) & \texttt{eq\ub conj\ub gamma\ub A\ub mod\ub succ\ub p} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:full_prop12_barrier}(e) & \texttt{alternating\ub weighted\ub sum\ub at\ub p\ub eq\ub zero} & \texttt{SubsequenceBarrier} \\
+Theorem~\ref{thm:nielsen_roots}(a) & \texttt{gammaPoly\ub symm\ub functional\ub eq} & \texttt{BernoulliRootsSums} \\
+Theorem~\ref{thm:nielsen_roots}(b) & \texttt{nielsen\ub amended\ub congruence} & \texttt{BernoulliRootsSums} \\
+Theorem~\ref{thm:nielsen_roots}(c) & \texttt{sum\ub two\ub pow\ub bernoulli\ub div} & \texttt{BernoulliRootsSums} \\
+Theorem~\ref{thm:nielsen_roots}(d) & \texttt{sixth\ub root\ub bernoulli\ub sum} & \texttt{BernoulliRootsSums} \\
+Theorem~\ref{thm:nielsen_roots}(e) & \texttt{eighth\ub root\ub bernoulli\ub sum} & \texttt{BernoulliRootsSums} \\
 Lemma~\ref{lem:zlocal_basic}(a) & \texttt{bernoulli\ub one\ub eq\ub neg\ub half} & \texttt{ZLocal} \\
 Lemma~\ref{lem:zlocal_basic}(b) & \texttt{isPIntegral\ub iff\ub exists\ub div} & \texttt{ZLocal} \\
 Lemma~\ref{lem:zlocal_basic}(c) & \texttt{toZMod\ub eq\ub zero\ub iff\ub dvd} & \texttt{ZLocal} \\
@@ -1307,7 +1849,25 @@ Proposition~\ref{prop:master_urp_eval}(a) & \texttt{u\ub mul\ub prime\ub mod\ub 
 Proposition~\ref{prop:master_urp_eval}(b) & \texttt{fermat\ub power\ub sum\ub alternating\ub zmod} & \texttt{FiniteDiffFiltration} \\
 Proposition~\ref{prop:trunclog_inv}(a) & \texttt{truncLogPoly\ub comp\ub one\ub add} & \texttt{Conjecture3} \\
 Proposition~\ref{prop:trunclog_inv}(b) & \texttt{X\ub pow\ub p\ub dvd\ub truncLogPoly\ub comp\ub truncExpMod} & \texttt{Conjecture3} \\
+Lemma~\ref{lem:expArg_neg_odd} & \texttt{expArgPoly\ub comp\ub neg\ub X\ub eq} & \texttt{PartitionClosedForms} \\
 Proposition~\ref{prop:linear_rec} & \texttt{G\ub coeff\ub linear\ub recurrence} & \texttt{Conjecture3} \\
+Lemma~\ref{lem:frobenius_Ep_ode}(a) & \texttt{coeff\ub pow\ub card\ub ps} & \texttt{SubsequenceBarrier} \\
+Lemma~\ref{lem:frobenius_Ep_ode}(b) & \texttt{Ep\ub derivative\ub eq} & \texttt{SubsequenceBarrier} \\
+Lemma~\ref{lem:frobenius_Ep_ode}(c) & \texttt{ahPowerSumSeries\ub eq\ub one\ub add} & \texttt{SubsequenceBarrier} \\
+Lemma~\ref{lem:frobenius_Ep_ode}(d) & \texttt{ahPowerSumSeries\ub pow\ub mul\ub primePower\ub pow\ub sub\ub one} & \texttt{SubsequenceBarrier} \\
+Proposition~\ref{prop:Ep_recon_norm}(a) & \texttt{ahReconSeries\ub derivative\ub eq} & \texttt{SubsequenceBarrier} \\
+Proposition~\ref{prop:Ep_recon_norm}(b) & \texttt{Ep\ub reconstruction\ub eq} & \texttt{SubsequenceBarrier} \\
+Proposition~\ref{prop:Ep_recon_norm}(c) & \texttt{ahPowerSumSeries\ub pow\ub mul\ub ahReconSeries\ub mul\ub neg} & \texttt{SubsequenceBarrier} \\
+Proposition~\ref{prop:mod_succ_p_diff} & \texttt{X\ub pow\ub succ\ub p\ub dvd\ub X\ub mul\ub derivative\ub G} & \texttt{SubsequenceBarrier} \\
+Proposition~\ref{prop:granville_parity}(a) & \texttt{one\ub sub\ub X\ub pow\ub sub\ub one\ub sub\ub X\ub pow\ub eq} & \texttt{BernoulliRootsSums} \\
+Proposition~\ref{prop:granville_parity}(b) & \texttt{map\ub granvilleQuotPoly\ub eq\ub truncLogPoly} & \texttt{BernoulliRootsSums} \\
+Proposition~\ref{prop:granville_parity}(c) & \texttt{granville\ub int\ub congruence} & \texttt{BernoulliRootsSums} \\
+Proposition~\ref{prop:granville_parity}(d) & \texttt{gammaPoly\ub add\ub comp\ub neg\ub X} & \texttt{BernoulliRootsSums} \\
+Lemma~\ref{lem:floor_step}(a) & \texttt{ediv\ub prime\ub floor\ub bounds} & \texttt{BernoulliRootsSums} \\
+Lemma~\ref{lem:floor_step}(b) & \texttt{ediv\ub prime\ub sub\ub pred\ub mod} & \texttt{BernoulliRootsSums} \\
+Lemma~\ref{lem:fermat_cyclotomic_mod}(a) & \texttt{truncLogPoly\ub eval\ub inv\ub two} & \texttt{BernoulliRootsSums} \\
+Lemma~\ref{lem:fermat_cyclotomic_mod}(b) & \texttt{phi6\ub dvd\ub truncLogPoly} & \texttt{BernoulliRootsSums} \\
+Lemma~\ref{lem:fermat_cyclotomic_mod}(c) & \texttt{two\ub pow\ub half\ub and\ub phi4\ub dvd\ub truncLogPoly} & \texttt{BernoulliRootsSums} \\
 \end{longtable}
 }
 
