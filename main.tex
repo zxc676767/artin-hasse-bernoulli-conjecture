@@ -1310,14 +1310,14 @@ G(-X)
 \pmod{X^p}.
 \]
 Since $X \mid F_{\mathrm{odd}}(X)$, Property~(T1) together with $[X^0]\explt(F_{\mathrm{odd}}) = 1$ gives
-\[
+\begin{align*}
 \explt\!\Bigl(F_{\mathrm{odd}}(X) - \frac{1}{2} X^{p - 1}\Bigr)
-\;\equiv\;
-\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)\Bigl(1 - \frac{1}{2} X^{p - 1}\Bigr)
-\;\equiv\;
+&\;\equiv\;
+\explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)\Bigl(1 - \frac{1}{2} X^{p - 1}\Bigr)\\
+&\;\equiv\;
 \explt\!\bigl(F_{\mathrm{odd}}(X)\bigr) - \frac{1}{2} X^{p - 1}
 \pmod{X^p},
-\]
+\end{align*}
 proving~(a).
 For~(b), iterating Property~(T1) across the $M$ monomial summands of $F_{\mathrm{odd}}(X) = \sum_{j=0}^{M-1} \alpha_j X^{2j+1}$ yields
 \begin{align*}
@@ -1440,9 +1440,9 @@ X^{p - 1} H(X)^p \bigl(B_p(X) - P_0(X)\bigr).
 \end{align*}
 Since $-X^{p-1} H(X)^p P_0(X) = -X^{p-1} H(X)^p (T(X)^{p-1} - 1) = +X^{p-1}$ by Lemma~\ref{lem:frobenius_Ep_ode}(d), the two $\pm X^{p-1}$ boundary terms cancel, leaving $(1 + X^{p-1} H(X)^p) B_p(X) = H(X) B_p(X)$ by Lemma~\ref{lem:frobenius_Ep_ode}(c)!
 
-For~(b), let $R(X) := -G(-X)^p H(X)^p B_p(X)$.
-By Lemma~\ref{lem:frobenius_Ep_ode}(a) and Part~(a), $R'(X) = H(X) R(X)$.
-In the expansion $R(X) = -G(-X)^p H(X)^p P_0(X) - \sum_{j=1}^{p-1} X^j G(-X)^p H(X)^p P_j(X)$, the $j$-th summand ($1 \le j \le p - 1$) is supported strictly in residue class $j \bmod p$, whereas the $j = 0$ summand equals $-G(-X)^p H(X)^p (T(X)^{p-1} - 1) = G(-X)^p$ by Lemma~\ref{lem:frobenius_Ep_ode}(d).
+For~(b), let $R(X) := -G(-X)^p H(X)^p B_p(X)$, so $R'(X) = H(X) R(X)$ by Lemma~\ref{lem:frobenius_Ep_ode}(a) and Part~(a).
+Writing $R(X)$ as $-G(-X)^p H(X)^p P_0(X)$ minus $\sum_{j=1}^{p-1} X^j G(-X)^p H(X)^p P_j(X)$, each summand with $1 \le j \le p - 1$ is supported strictly in residue class $j \bmod p$.
+Meanwhile, the $j = 0$ term $-G(-X)^p H(X)^p (T(X)^{p-1} - 1)$ equals $G(-X)^p$ by Lemma~\ref{lem:frobenius_Ep_ode}(d).
 Hence $[X^{s p}] R = [X^{s p}](G(-X)^p) = a_{s p} = [X^{s p}]\E_p$ for all $s \ge 0$, so $\E_p - R = 0$ by differential uniqueness.
 
 For~(c), set $Q(X) := H(X)^p B_p(X) B_p(-X) - 1$.
