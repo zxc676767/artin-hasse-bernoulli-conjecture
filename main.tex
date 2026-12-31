@@ -1440,10 +1440,10 @@ X^{p - 1} H(X)^p \bigl(B_p(X) - P_0(X)\bigr).
 \end{align*}
 Since $-X^{p-1} H(X)^p P_0(X) = -X^{p-1} H(X)^p (T(X)^{p-1} - 1) = +X^{p-1}$ by Lemma~\ref{lem:frobenius_Ep_ode}(d), the two $\pm X^{p-1}$ boundary terms cancel, leaving $(1 + X^{p-1} H(X)^p) B_p(X) = H(X) B_p(X)$ by Lemma~\ref{lem:frobenius_Ep_ode}(c)!
 
-For~(b), let $R(X) := -G(-X)^p H(X)^p B_p(X)$, so $R'(X) = H(X) R(X)$ by Lemma~\ref{lem:frobenius_Ep_ode}(a) and Part~(a).
-Writing $R(X)$ as $-G(-X)^p H(X)^p P_0(X)$ minus $\sum_{j=1}^{p-1} X^j G(-X)^p H(X)^p P_j(X)$, each summand with $1 \le j \le p - 1$ is supported strictly in residue class $j \bmod p$.
-Meanwhile, the $j = 0$ term $-G(-X)^p H(X)^p (T(X)^{p-1} - 1)$ equals $G(-X)^p$ by Lemma~\ref{lem:frobenius_Ep_ode}(d).
-Hence $[X^{s p}] R = [X^{s p}](G(-X)^p) = a_{s p} = [X^{s p}]\E_p$ for all $s \ge 0$, so $\E_p - R = 0$ by differential uniqueness.
+For~(b), set $R(X) := -G(-X)^p H(X)^p B_p(X)$, which satisfies $R'(X) = H(X) R(X)$ by Part~(a) and Lemma~\ref{lem:frobenius_Ep_ode}(a).
+Decompose $R(X)$ into $-G(-X)^p H(X)^p P_0(X)$ minus $\sum_{j=1}^{p-1} X^j G(-X)^p H(X)^p P_j(X)$, so each term with $1 \le j < p$ is supported in residue class $j \bmod p$.
+Meanwhile, the $j = 0$ summand equals $G(-X)^p$ because $H(X)^p (T(X)^{p-1} - 1) = -1$ by Lemma~\ref{lem:frobenius_Ep_ode}(d).
+Thus $[X^{s p}] R = [X^{s p}](G(-X)^p) = a_{s p}$, matching $[X^{s p}]\E_p$ for all $s \ge 0$, whence $\E_p = R$ by differential uniqueness.
 
 For~(c), set $Q(X) := H(X)^p B_p(X) B_p(-X) - 1$.
 Because $p$ is odd, $H(-X) = H(X)$ and $T(-X) = -T(X)$.
