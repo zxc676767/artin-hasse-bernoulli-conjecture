@@ -1320,14 +1320,14 @@ Since $X \mid F_{\mathrm{odd}}(X)$, Property~(T1) together with $[X^0]\explt(F_{
 \]
 proving~(a).
 For~(b), iterating Property~(T1) across the $M$ monomial summands of $F_{\mathrm{odd}}(X) = \sum_{j=0}^{M-1} \alpha_j X^{2j+1}$ yields
-\[
+\begin{align*}
 \explt\!\bigl(F_{\mathrm{odd}}(X)\bigr)
-\;\equiv\;
-\prod_{j=0}^{M - 1} \explt\!\bigl(\alpha_j X^{2j + 1}\bigr)
-\;=\;
+&\;\equiv\;
+\prod_{j=0}^{M - 1} \explt\!\bigl(\alpha_j X^{2j + 1}\bigr)\\
+&\;=\;
 \prod_{j=0}^{M - 1} \left(\sum_{e_j = 0}^{p - 1} \frac{\alpha_j^{\,e_j}}{e_j!} X^{(2j + 1) e_j}\right)
 \pmod{X^p},
-\]
+\end{align*}
 and extracting $[X^k]$ for $0 \le k < p$ gives~\eqref{eq:odd_partition_sum}.
 For~(c), notice that $F_{\mathrm{odd}}(X) + B_{\mathrm{odd}}(X) = a_p X$; applying Property~(T1) gives $\explt(a_p X) \equiv \explt(F_{\mathrm{odd}}(X))\,\explt(B_{\mathrm{odd}}(X)) \pmod{X^p}$.
 For $0 \le k < p - 1$, Part~(a) identifies $[X^{k-r}]\explt(F_{\mathrm{odd}}(X))$ with $a_{(k-r)p}$ for every $0 \le r \le k$, so comparing coefficients of $X^k$ yields $a_p^k / k! = \sum_{r=0}^{k} a_{(k-r)p}\,[X^r]\explt(B_{\mathrm{odd}}(X))$.
@@ -1447,9 +1447,9 @@ Hence $[X^{s p}] R = [X^{s p}](G(-X)^p) = a_{s p} = [X^{s p}]\E_p$ for all $s \g
 
 For~(c), set $Q(X) := H(X)^p B_p(X) B_p(-X) - 1$.
 Because $p$ is odd, $H(-X) = H(X)$ and $T(-X) = -T(X)$.
-By Part~(a) and the chain rule $(B_p(-X))' = -H(-X) B_p(-X) = -H(X) B_p(-X)$, we have $Q'(X) = 0$.
+By Part~(a) and the chain rule, $(B_p(-X))' = -H(-X) B_p(-X)$ equals $-H(X) B_p(-X)$, giving $Q'(X) = 0$.
 Thus $Q = 0$ once $[X^{s p}] Q = 0$ for all $s \ge 0$.
-In $B_p(X) B_p(-X) = \sum_{0 \le j, r < p} (-1)^r X^{j + r} P_j(X) P_r(-X)$, we have $0 \le j + r \le 2p - 2$, so $p \mid (j + r)$ holds if and only if $(j, r) = (0, 0)$ or $r = p - j$ ($1 \le j \le p - 1$).
+Expanding $B_p(X) B_p(-X)$ as $\sum_{0 \le j, r < p} (-1)^r X^{j + r} P_j(X) P_r(-X)$, we have $0 \le j + r \le 2p - 2$, so $p \mid (j + r)$ holds if and only if $(j, r) = (0, 0)$ or $r = p - j$ ($1 \le j \le p - 1$).
 For $1 \le j \le p - 1$, $(-1)^{p-j} = (-1)^{j-1}$ (as $p$ is odd); distributing the $j - 1$ minus signs across $P_{p-j}(-X) = \prod_{m=p-j+1}^{p-1}(m + T(X))$ and re-indexing $k = p - m \in \{1, \dots, j - 1\}$ gives
 \[
 (-1)^{p - j} P_j(X)\, P_{p - j}(-X)
@@ -1512,15 +1512,15 @@ Finally, since $X \mid (w_p X - \gamma(X) + w_p X^p)$ and $X^p \mid (E(X) - G(X)
 
 \begin{proof}[Proof of Theorem~\ref{thm:full_prop12_barrier}]
 For~(a), substitute~\eqref{eq:Ep_recon} into Proposition~\ref{prop:ap_parity}(b) ($\E_p(X)\E_p(-X) = 1$), using $H(-X) = H(X)$ and Lemma~\ref{lem:frobenius_Ep_ode}(a) together with Proposition~\ref{prop:Ep_recon_norm}(c):
-\[
+\begin{align*}
 1
 \;=\;
 \E_p(X)\E_p(-X)
-\;=\;
-G(X)^p G(-X)^p H(X)^p \bigl(H(X)^p B_p(X) B_p(-X)\bigr)
-\;=\;
+&\;=\;
+G(X)^p G(-X)^p H(X)^p \bigl(H(X)^p B_p(X) B_p(-X)\bigr)\\
+&\;=\;
 \bigl(G(X) G(-X) H(X)\bigr)^p.
-\]
+\end{align*}
 By injectivity of $S \mapsto S^p$ (Lemma~\ref{lem:frobenius_Ep_ode}(a)), $G(Y) G(-Y) H(Y) = 1$ in $\F_p[[Y]]$.
 Raising to the $p$-th power and multiplying by $X^p$ via $X^p H(X)^p = T(X)$ yields~\eqref{eq:AM4}.
 
